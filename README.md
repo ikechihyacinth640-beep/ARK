@@ -160,3 +160,86 @@ python3 -m unittest -q test_sandbox test_pattern_memory test_market test_mail_se
 ```
 
 The evaluation uses separate deterministic questions, reports exact-format matches, errors and elapsed times. Exact matching is conservative and may fail otherwise correct answers with extra text. It is not an estimate of SWE-bench or Claude performance. Compare modes on a representative held-out set before changing defaults or accepting new lessons.
+
+## Architecture awareness, MCP and bounded independent planning
+
+ARK's architecture inventory is a factual description of its own modules, declared model/runtime, configuration presence, local resource limits and MCP declarations. It does not expose credentials or memory records, and does not infer that a configured account is connected. It is not consciousness or unrestricted self-direction.
+
+```bash
+python3 architecture.py inventory
+python3 architecture.py inventory --check-model  # optional fixed loopback health request
+python3 ark.py --architecture
+python3 ark.py --use-architecture 'Explain your capabilities and limitations.'
+python3 ark.py --mcp-platforms
+python3 mcp_catalog.py status
+python3 mcp_catalog.py list
+```
+
+ARK's local MCP server exposes exactly five reviewable read-only tools: `web_search`, `market_quote`, `ark_capabilities`, `development_skills`, and `calculate_expression`. The first two may fetch public data; market feeds have external-provider conditions. The last three work without external accounts. The MCP server is stdio only, and the explicit local client starts the reviewed `ark_mcp.py` with a fixed command, verifies the allowlist and calls only an owner-selected tool with exact arguments:
+
+```bash
+.venv/bin/python test_mcp.py
+.venv/bin/python mcp_client.py --list
+.venv/bin/python mcp_client.py --call calculate_expression --args '{"expression":"17*6"}'
+.venv/bin/python mcp_client.py --call development_skills --args '{"query":"Android offline architecture"}'
+```
+
+The expanded catalog has 74 documented entries: 63 MCP integration candidates, nine API-only references, a gateway and an SDK reference. They include office, development, design, analytics, cloud, and social media platforms. None of those separate platform accounts are connected by this catalog; API-only references are not MCP servers. ARK's existing direct data and mail modules have their own statuses. See each provider's source links and the [official MCP registry](https://registry.modelcontextprotocol.io/). MCP is extensible, but an integration requires a compatible client/transport, least-privilege permission, provider terms and resource budget. This project does not install arbitrary registry entries or transfer credentials to a model.
+
+### Goal-based task mode
+
+A user-supplied goal can be planned and completed with bounded local capabilities only. The runner chooses permitted steps (inspect the explicitly selected private project/file, retrieve local skill references, reason, report, ask for clarification, or pause for owner approval). It saves only hashes, version evidence and step status, not raw owner goals/source or model transcripts. The owner must supply the same goal and scope when resuming. No background job, external communication, autonomous commands, permission changes or automatic deployment occurs.
+
+```bash
+python3 goal_runner.py plan 'Review the architecture of a small Android app' --skills
+python3 goal_runner.py resume TASK_ID 'Review the architecture of a small Android app' --skills --local-model --steps 5 --seconds 120
+python3 goal_runner.py status TASK_ID
+python3 goal_runner.py cancel TASK_ID
+```
+
+Resource limits, initial implementation and test results should be inspected rather than inferred. The goal runner's independence is bounded task planning and evaluation; it never changes its own weights or authority.
+
+### Independent answer verification
+
+The adaptive CLI adds a separate deterministic verification report after the model's planning/review roles. It can independently recompute a clear explicit arithmetic expression, compare exact expected output when provided, validate JSON or Python syntax without execution, and check referenced evidence IDs, source labels, timestamps and freshness metadata for internal consistency. It cannot establish that every claim is true or a source is authentic merely because an ID exists. Results are explicitly `verified` (narrow deterministic match), `partially_checked`, or `unverified`. A failure marks the answer provisional; an expressly requested calculator result replaces a conflicting generated number. Use `--trace` to examine this check.
+
+```bash
+python3 ark.py --mode balanced --trace 'What is 17×6?'
+python3 ark.py --calculate '17*6' --mode balanced --trace 'Explain the exact result.'
+python3 -m unittest -q test_architecture test_mcp_catalog test_mcp_client test_goal_runner test_verification
+```
+
+## Isolated browser, public documentation MCP and logical workspaces
+
+ARK has an explicitly owner-invoked public page browser using the existing Playwright Chromium installation. It creates a fresh ephemeral context with JavaScript and persistent account state disabled, permits only a reviewed public URL and bounded same-origin static requests. Redirects, private addresses, cookies, forms, downloads and cross-origin requests are blocked. This is a public page reader, not an account-authenticated general desktop browser; it fails closed if a sandboxed Chromium or public DNS is unavailable. Keep screenshots private.
+
+```bash
+.venv/bin/python browser_workspace.py https://docs.python.org/3/tutorial/
+.venv/bin/python ark.py --browse https://docs.python.org/3/tutorial/ 'Summarize the public page.'
+.venv/bin/python ark.py --browse https://docs.python.org/3/tutorial/ --browser-screenshot
+```
+
+The optional Cloudflare public documentation MCP adapter allows the owner to explicitly discover one reviewed fixed public HTTPS server and request its documentation search tool. It does not pass private credentials or inherited proxy settings, install arbitrary servers, connect an account, expose cloud deployment tools or perform writes.
+
+```bash
+python3 mcp_remote.py discover
+python3 mcp_remote.py search 'Cloudflare Workers scheduled handlers' --approve-public-query
+python3 ark.py --remote-docs 'Cloudflare Workers scheduled handlers' 'Summarize the documentation observations.'
+```
+
+Local workspace profiles give ARK separate private namespaces for browser, research, coding, data and documents with bounded files/bytes and owner-renewable access times. These are **logical task areas on the same cloud computer**, not additional VMs, independent servers, or more free compute. The coding profile refers to the existing reviewed source workspace and sandbox instead of duplicating execution.
+
+```bash
+python3 workspace_profiles.py create research-one research --ttl-seconds 3600 --confirm
+python3 workspace_profiles.py list
+python3 workspace_profiles.py status research-one
+python3 ark.py --workspaces
+```
+
+The integration inventory is advisory metadata only; access to X, LinkedIn, Facebook, Instagram, TikTok, YouTube, Reddit, Discord, Telegram and other services requires legitimate service-specific setup, appropriate user authorization, and verified permissions. No social account automation is enabled.
+
+Run offline regression additions:
+
+```bash
+python3 -m unittest -q test_architecture test_mcp_catalog test_mcp_client test_goal_runner test_verification test_mcp_remote test_browser_workspace test_workspace_profiles
+```

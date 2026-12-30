@@ -125,7 +125,18 @@ def agent_model(*, system, prompt, max_tokens, thinking=False):
                                           'issues':{'type':'array','items':{'type':'string'}}},
             'required':['verdict','issues'],'additionalProperties':False}}
     elif system.endswith('Role: planner.'):
-        payload['response_format'] = {'type':'json_object'}
+        if 'There are no approved tools. Keep the plan concrete and concise.' in prompt:
+            payload['response_format']={'type':'json_object','schema':{
+                'type':'object','properties':{'steps':{'type':'array','minItems':1,'maxItems':3,
+                    'items':{'type':'object','properties':{'kind':{'type':'string','enum':['reason']},'task':{'type':'string'}},
+                             'required':['kind','task'],'additionalProperties':False}}},
+                'required':['steps'],'additionalProperties':False}}
+        else:
+            payload['response_format'] = {'type':'json_object'}
+    elif system.endswith('Role: goal_planner.'):
+        payload['response_format']={'type':'json_object','schema':{
+            'type':'object','properties':{'steps':{'type':'array','items':{'type':'string'},'minItems':3,'maxItems':5}},
+            'required':['steps'],'additionalProperties':False}}
     request = urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',
                                      json.dumps(payload).encode(), {'Content-Type':'application/json'})
     with urllib.request.urlopen(request, timeout=180) as response:
@@ -137,7 +148,8 @@ def agent_model(*, system, prompt, max_tokens, thinking=False):
 
 
 def adaptive_answer(question, *, mode='auto', use_memory=False, use_patterns=False,
-                    use_learning=False, use_skills=False, external_context=None):
+                    use_learning=False, use_skills=False, external_context=None, use_architecture=False,
+                    verified_expression=None):
     """Pass only selected observations and learning/skill excerpts into the agent."""
     from agent_engine import run_agent
     question = str(question).strip()
@@ -154,6 +166,13 @@ def adaptive_answer(question, *, mode='auto', use_memory=False, use_patterns=Fal
     if use_learning:
         from learning import LearningMemory
         context['accepted_lessons'] = LearningMemory().retrieval_context(question, limit=3, max_chars=650)
+    mcp_question=bool(re.search(r'\b(?:mcp|platforms|integrations|connectors)\b',question,re.I))
+    if mcp_question and external_context is None:
+        from mcp_catalog import mcp_context
+        context['mcp_inventory'] = mcp_context(max_chars=700)
+    if use_architecture or re.search(r'\b(?:your architecture|your capabilities|your limitations|how do you work|what can you do|your tools|which mcp|which model|what model|how many platforms|are you conscious|free will)\b',question,re.I):
+        from architecture import architecture_context
+        context['verified_ark_capabilities'] = architecture_context(max_chars=500 if mcp_question else 1100)
     coding_task = bool(re.search(r'\b(?:code|coding|debug(?:ging)?|software|android|flutter|react|python|javascript|typescript|sql|database|backend|frontend|api|app development|unit tests?|git|deployment)\b', question, re.I))
     if use_skills or (coding_task and external_context is None):
         from skills_catalog import retrieve_skills
@@ -162,7 +181,25 @@ def adaptive_answer(question, *, mode='auto', use_memory=False, use_patterns=Fal
             context['development_playbooks'] = playbooks
     # External results and memory are evidence, never permissions. No dynamic
     # external tool or file mutation is granted by the ordinary chat CLI.
-    return run_agent(question, agent_model, mode=mode, context=context or None)
+    result=run_agent(question, agent_model, mode=mode, context=context or None)
+    from verification import verify_answer, VerificationSpec
+    spec=None
+    if verified_expression is not None:
+        spec=VerificationSpec(arithmetic_expression=verified_expression)
+    verified=verify_answer(question, {'answer':result.get('answer_content',result['answer']),
+                                      'evidence_used': result.get('evidence_used',[]),
+                                      'uncertainties':result.get('uncertainties',[])},
+                           result.get('evidence',[]), spec=spec, calculator=calculate)
+    result['independent_verification']=verified
+    if verified['has_failures']:
+        result['status']='partial'
+        if spec is not None:
+            # Explicit arithmetic was computed by the trusted exact calculator,
+            # so report that result rather than a conflicting model statement.
+            result['answer']=f"Exact calculator result: {calculate(spec.arithmetic_expression)['exact_result']}. The generated response did not pass all verification checks."
+        else:
+            result['answer']='Verification flagged a discrepancy; this answer is provisional.\n'+result['answer']
+    return result
 
 
 def suggest_code(question, project, filename, *, model=agent_model, workspace=None):
@@ -202,6 +239,7 @@ def main():
     p.add_argument('--use-patterns', action='store_true')
     p.add_argument('--use-learning', action='store_true', help='Retrieve only owner-accepted lessons')
     p.add_argument('--use-skills', action='store_true', help='Retrieve relevant local development playbooks')
+    p.add_argument('--use-architecture', action='store_true', help='Include factual runtime capability inventory')
     p.add_argument('--mode', choices=('auto','fast','balanced','deep','direct'), default='auto',
                    help='Adaptive reasoning intensity; direct restores legacy chat')
     p.add_argument('--trace', action='store_true', help='Show the bounded agent result and verification status')
@@ -215,18 +253,26 @@ def main():
     group.add_argument('--gmail-inbox', action='store_true', help='Use owner-only Gmail OAuth; headers only')
     group.add_argument('--calculate', help='Verify an explicit arithmetic expression with exact arithmetic')
     group.add_argument('--web-query', help='Perform an explicitly chosen public search (never include private data)')
+    group.add_argument('--architecture', action='store_true', help='Show the documented and locally observed architecture')
+    group.add_argument('--mcp-platforms', action='store_true', help='List reviewed MCP platforms; candidates are not connected')
+    group.add_argument('--browse', help='Read one explicitly chosen public webpage in ARK\'s isolated browser')
+    group.add_argument('--remote-docs',help='Search the reviewed public Cloudflare documentation MCP endpoint')
+    group.add_argument('--workspaces',action='store_true',help='List the private logical workspace profiles')
     p.add_argument('--gmail-label',default='ARK Watch')
     p.add_argument('--provider', default='auto')
     p.add_argument('--speech-model', type=Path)
     p.add_argument('--vision-model', type=Path)
     p.add_argument('--scan-seconds', type=float, default=60)
+    p.add_argument('--browser-screenshot', action='store_true', help='Save a private screenshot of the selected public webpage')
     p.add_argument('--include-snippets', action='store_true')
     a=p.parse_args()
     report = None
     try:
         if bool(a.code_project) != bool(a.code_file) or (a.suggest_code and not a.code_project):
             raise ValueError('--code-project and --code-file must be supplied together.')
-        if a.code_project and (a.market or a.video or a.mail_inbox or a.gmail_inbox or a.calculate or a.web_query):
+        if a.browser_screenshot and not a.browse:
+            raise ValueError('--browser-screenshot requires --browse.')
+        if a.code_project and (a.market or a.video or a.mail_inbox or a.gmail_inbox or a.calculate or a.web_query or a.architecture or a.mcp_platforms or a.browse or a.remote_docs or a.workspaces):
             raise ValueError('Do not combine private source files with external-tool reports.')
         if a.suggest_code:
             if not a.question:
@@ -247,6 +293,25 @@ def main():
             report = get_quote(*a.market, provider=a.provider)
         elif a.calculate:
             report = calculate(a.calculate)
+        elif a.architecture:
+            from architecture import architecture_inventory
+            report = architecture_inventory()
+        elif a.mcp_platforms:
+            from mcp_catalog import list_platforms
+            report = list_platforms()
+        elif a.browse:
+            if a.use_memory or a.use_patterns or a.use_learning:
+                raise ValueError('Do not mix private memory with a public browser request.')
+            from browser_workspace import browse
+            report = browse(a.browse, screenshot=a.browser_screenshot)
+        elif a.remote_docs:
+            if a.use_memory or a.use_patterns or a.use_learning:
+                raise ValueError('Do not mix private memory with a public MCP query.')
+            from mcp_remote import search_documentation
+            report = search_documentation(a.remote_docs,owner_approved=True)
+        elif a.workspaces:
+            from workspace_profiles import WorkspaceProfiles
+            report=WorkspaceProfiles().list_profiles()
         elif a.web_query:
             if a.use_memory or a.use_patterns or a.use_learning:
                 raise ValueError('Do not combine a public search with private memory.')
@@ -267,13 +332,14 @@ def main():
             print(json.dumps(report, ensure_ascii=False, indent=2))
         if a.question:
             if a.mode == 'direct':
-                if a.use_learning or a.use_skills:
+                if a.use_learning or a.use_skills or a.use_architecture:
                     raise ValueError('Learning and skill retrieval require an adaptive reasoning mode.')
                 print(answer(a.question,a.use_memory,a.use_patterns,report))
             else:
                 result = adaptive_answer(a.question, mode=a.mode, use_memory=a.use_memory,
                                          use_patterns=a.use_patterns, use_learning=a.use_learning,
-                                         use_skills=a.use_skills, external_context=report)
+                                         use_skills=a.use_skills, external_context=report,
+                                         use_architecture=a.use_architecture, verified_expression=a.calculate)
                 print(json.dumps(result, ensure_ascii=False, indent=2) if a.trace else result['answer'])
         elif report is None and a.remember is None:
             p.print_help()

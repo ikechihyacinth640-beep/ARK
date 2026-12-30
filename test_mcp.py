@@ -6,6 +6,11 @@ async def run():
         async with ClientSession(r,w) as session:
             await session.initialize()
             tools=await session.list_tools()
-            assert any(t.name=='web_search' for t in tools.tools)
-            print('MCP stdio handshake and tool listing PASS')
+            names={t.name for t in tools.tools}
+            expected={'web_search','market_quote','ark_capabilities','development_skills','calculate_expression'}
+            assert names==expected,(names,expected)
+            answer=await session.call_tool('calculate_expression',{'expression':'17*6'})
+            assert not answer.isError
+            assert '102' in str(answer)
+            print('MCP stdio handshake, exactly five tools and arithmetic call PASS')
 asyncio.run(run())

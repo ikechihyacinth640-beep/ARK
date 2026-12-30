@@ -614,8 +614,10 @@ class AgentEngine:
             allowed = [{"name": spec.name, "arguments": args, "description": spec.description}
                        for spec, args in approved.values()]
             try:
-                plan_instruction = ('Return only JSON {"steps":[{"kind":"reason","task":"concise task"}]}. '
-                                    'There are no approved tools. Make a short one-to-three step reasoning plan.')
+                plan_instruction = ('Return a JSON object with a steps array of one to three objects. '
+                                    'Each object contains kind="reason" and task=one short specific action '
+                                    'that advances this request. No examples or generic placeholder tasks. '
+                                    'There are no approved tools. Keep the plan concrete and concise.')
                 if allowed:
                     plan_instruction = ('Return only JSON {"steps":[{"kind":"reason","task":"concise task"},'
                                         '{"kind":"tool","name":"approved name","arguments":{},"purpose":"why needed"}]}. '
@@ -719,7 +721,7 @@ class AgentEngine:
                 warnings.append("Final answer used plain-text fallback; structured schema was not confirmed.")
         if timed_out and final is not None:
             answer_text += "\nThe time budget stopped further review; this answer is provisional."
-        return {"answer": answer_text, "status": status, "profile": profile.name, "profile_reason": reason,
+        return {"answer": answer_text, "answer_content": final['answer'] if final is not None else answer_text, "status": status, "profile": profile.name, "profile_reason": reason,
                 "plan": plan, "plan_source": plan_source, "evidence": evidence, "evidence_used": evidence_used,
                 "uncertainties": uncertainties, "warnings": warnings,
                 "verification": {"plan_schema_valid": plan_valid,
