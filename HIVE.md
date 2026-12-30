@@ -37,3 +37,13 @@ The `run` command loads one managed model only for question tasks; exact calcula
 ## Open-source foundations
 
 Existing ARK modules integrate pinned llama.cpp, role orchestration, MCP, deterministic verification, reviewed learning, skills and workspace scheduling. Hive uses Firebase's modular SDK and its standard REST API. Keep high-cost optional pieces out of this small CPU worker until benchmark evidence justifies them. [LangGraph](https://github.com/langchain-ai/langgraph), [Aider](https://github.com/Aider-AI/aider), [EvalPlus](https://github.com/evalplus/evalplus), [DSPy](https://github.com/stanfordnlp/dspy), [Outlines](https://github.com/dottxt-ai/outlines), and [A2A](https://github.com/a2aproject/A2A) are reviewed reference projects for bounded orchestration, code indexing and future evaluation. Their presence in this document does not mean installed or connected. Respect licenses and pin audited dependencies before importing any implementation.
+
+### Independent CI evidence readback
+
+After a repository CI or Android workflow completes, inspect its exact run ID and full commit SHA, then save its verified success to the private Codespace:
+
+```sh
+python3 hive_ci.py RUN_ID --commit FULL_40_CHARACTER_SHA --workflow hive --record
+```
+
+The receipt checks the public repository, selected workflow, branch, exact commit, event and observed conclusion. Only a successful completed run can be recorded as evidence; pending or failed runs remain distinct. Add `--workflow android` for the existing fixed demo workflow. This provides a deliberate, bounded return channel from the CI body into the Codespaces body without exposing personal data to public runners.
