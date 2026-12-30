@@ -55,3 +55,9 @@ An ordinary model answer is not a verified fact. Select a public reference URL y
 ### Recursive, evaluation-gated policy improvement
 
 `python3 hive_improve.py cycle --rounds 2 --approve` runs up to two reviewed policy transitions: from ordinary generation to exact arithmetic routing, then to exact literal output routing. The separate training and holdout cases check exact correctness, safe abstention and no false exact responses. Only a strictly improving candidate with no false-exact routes becomes active. A new version uses the previous accepted policy as its baseline, stops at convergence, and can be rolled back with `python3 hive_improve.py rollback VERSION --approve`. This is bounded adaptation of reasoning orchestration, not model training, consciousness or unrestricted code modification. The private profile history stays in the Codespace. General model tasks still require their own factual evaluation. `python3 hive_improve.py identity` returns the actual relationship between ARK, ARC Hive, the founder and ChatGPT/Codex.
+
+### Research-backed foundation
+
+See [BLUEPRINT.md](BLUEPRINT.md) for the model architecture research, conditional
+owner-note retrieval and the bounded native-thinking comparison. The comparison
+is explicit and does not automatically modify the model, permissions or policy.

@@ -8,11 +8,11 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from contextlib import contextmanager
+from hive_retrieval import initialize, retrieve
 from hive import run_job, validate_job, Conflict, HiveError, KIND, MODES, ID, utcnow, iso
 
 DEFAULT = Path(__file__).resolve().parent / '.ark-private' / 'hive' / 'ledger.sqlite3'
@@ -26,6 +26,7 @@ class LocalLedger:
         with self.db() as db:
             db.execute('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, payload TEXT NOT NULL, created TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS memory (id TEXT PRIMARY KEY, note TEXT NOT NULL, created TEXT NOT NULL)')
+            self.fts_available = initialize(db)
         os.chmod(self.path,0o600)
 
     @contextmanager
@@ -91,10 +92,8 @@ class LocalLedger:
         return entry
 
     def memory(self, question):
-        words=set(re.findall(r'\w+',question.lower()))
-        with self.db() as db: rows=db.execute('SELECT note FROM memory ORDER BY created DESC LIMIT 100').fetchall()
-        matched=[(len(words & set(re.findall(r'\w+',note.lower()))),note) for note, in rows]
-        return [note for score,note in sorted(matched,reverse=True)[:3] if score]
+        with self.db() as db:
+            return retrieve(db, question, fts_available=self.fts_available)
 
     def delete_note(self, entry):
         if not ID.fullmatch(entry): raise ValueError('Invalid note ID')

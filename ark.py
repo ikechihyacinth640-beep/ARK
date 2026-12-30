@@ -142,8 +142,8 @@ def agent_model(*, system, prompt, max_tokens, thinking=False):
     with urllib.request.urlopen(request, timeout=180) as response:
         result = json.load(response)
     content = result['choices'][0]['message'].get('content')
-    if not isinstance(content, str) or not content.strip():
-        raise RuntimeError('The local model did not return a final answer within its token budget.')
+    if not isinstance(content, str) or not content.strip() or (thinking and re.search(r'</?think(?:\s|>)',content,re.I)):
+        raise RuntimeError('The local model did not return a clean final answer within its token budget.')
     return content.strip()
 
 
