@@ -1,0 +1,11 @@
+models/
+runtime/
+.ark-private/
+.venv/
+.env
+.env.*
+*.gguf
+*.db
+*.sqlite*
+__pycache__/
+*.log
