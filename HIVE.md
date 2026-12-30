@@ -77,3 +77,23 @@ indicator. It does not interface with any attached device, real hardware,
 driver, device bus, network, or the model's tool registry. Real integration
 requires a separately reviewed, specific device, its official interface,
 owner authorization and device-specific testing.
+
+### Cloud workspace inventory
+
+`hive_cloud_inventory.py` is a read-only, account-scoped inventory importer.
+It accepts an owner-supplied JSON export from the official [GitHub Codespaces
+account endpoint](https://docs.github.com/en/rest/codespaces/codespaces#list-codespaces-for-the-authenticated-user)
+and displays owned workspace names, state and machine capacity. Unknown or
+unowned records are excluded; raw credentials and URLs are not displayed.
+Use existing authorized access. An owner can export the list via GitHub's
+official CLI and pipe it to the importer:
+
+```sh
+gh api --method GET '/user/codespaces?per_page=100' | python hive_cloud_inventory.py --owner YOUR_GITHUB_LOGIN
+```
+
+The import does not verify ownership independently of the trusted export, and
+the result is only a point-in-time inventory. It never accesses unknown hosts,
+starts another machine, claims abandoned machines, executes remote commands,
+provisions resources or registers a new model tool. No new provider account
+or payment is required for this module.
