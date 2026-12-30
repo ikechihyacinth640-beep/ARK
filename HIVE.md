@@ -61,3 +61,19 @@ An ordinary model answer is not a verified fact. Select a public reference URL y
 See [BLUEPRINT.md](BLUEPRINT.md) for the model architecture research, conditional
 owner-note retrieval and the bounded native-thinking comparison. The comparison
 is explicit and does not automatically modify the model, permissions or policy.
+
+### Independent routing audit and virtual indicator
+
+`python hive_improve_audit.py` performs a separate synthetic audit of the
+existing reviewed policies. It reports accuracy, false exact routes and median
+routing time, recommending only genuinely better reviewed configurations.
+The audit does not change the current policy. The approved, bounded
+`hive_improve.py` cycle and rollback remain separate. These evaluations are
+not a benchmark of the model's general intelligence.
+
+`python hive_device_demo.py --brightness 35 --approve` demonstrates preview,
+explicit approval, verification and a latched stop on an in-memory virtual
+indicator. It does not interface with any attached device, real hardware,
+driver, device bus, network, or the model's tool registry. Real integration
+requires a separately reviewed, specific device, its official interface,
+owner authorization and device-specific testing.
