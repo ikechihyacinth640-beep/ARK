@@ -243,3 +243,30 @@ Run offline regression additions:
 ```bash
 python3 -m unittest -q test_architecture test_mcp_catalog test_mcp_client test_goal_runner test_verification test_mcp_remote test_browser_workspace test_workspace_profiles
 ```
+
+## Android development and connected workspaces
+
+ARK's cloud Android workspace uses Google's Android SDK 35 command-line tools, Java 17+, pinned Gradle 8.10.2 and a reviewed demo. See [Android SDK terms and downloads](https://developer.android.com/studio), [AGP compatibility](https://developer.android.com/build/releases/agp-8-8-0-release-notes) and [Gradle checksums](https://gradle.org/release-checksums/). The local installer does not accept terms unless explicitly authorized. The standard GitHub-hosted public repository workflow builds only checked-in demo source, never private projects, credentials or signing keys. The UI and emulator are separate optional resource requirements.
+
+```bash
+python3 resource_scheduler.py status
+python3 android_setup.py status
+# Once owner has reviewed SDK terms and approved:
+python3 android_setup.py install --approve --accept-sdk-license
+python3 android_workspace.py build-demo --approve
+python3 android_workspace.py cycle-demo --approve
+# A time-bounded inference session holds the same cooperative resource lease:
+python3 resource_scheduler.py run-model --approve --seconds 1800
+```
+
+The cycle starts a managed local model for planning, stops only that child, compiles the original demo with one Gradle worker and 1536 MiB JVM heap, releases the build lease, then reloads the same model for evidence-based review. Resource preflight checks RAM, CPU, disk and the model port. An existing independently started `serve.sh` listener blocks the local build rather than being killed. Model weights and reasoning settings are unchanged. Compilation checks do not prove on-device behavior.
+
+For the separate GitHub Actions route, open Actions → **ARK Android demo build** → Run workflow. It is manual, fixed to the reviewed public demo, capped at 20 minutes, and uploads only the debug APK and checksum for seven days if all checks pass. Standard GitHub-hosted runners on public repositories are free under [GitHub's billing rules](https://docs.github.com/en/actions/concepts/billing-and-usage); do not purchase capacity or publish private project source.
+
+The Android scratch area is the sixth logical workspace. Explicit owner-approved handoff copies a selected redacted text file between active workspaces (not secrets, source account state or binaries). Each local build creates a new private job and evidence report.
+
+```bash
+python3 workspace_profiles.py create android android --confirm
+python3 workspace_profiles.py handoff research notes.md android notes.md --confirm
+python3 -m unittest -q test_resource_scheduler test_android_ci test_android_workspace test_workspace_profiles
+```

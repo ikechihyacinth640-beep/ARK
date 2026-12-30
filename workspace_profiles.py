@@ -51,6 +51,7 @@ PROFILES={
     'research':{'files':64,'total_bytes':4*1024*1024,'file_bytes':256*1024,'extensions':frozenset(('.txt','.md','.json','.csv','.bib','.ris')), 'purpose':'Research notes and source metadata; no crawler or network execution.'},
     'coding':{'files':32,'total_bytes':2*1024*1024,'file_bytes':128*1024,'extensions':frozenset(('.txt','.md','.json','.diff','.patch')), 'purpose':'Coding plans and scratch review notes only; use coding_workspace.py for actual source edits and isolated testing.'},
     'data':{'files':64,'total_bytes':8*1024*1024,'file_bytes':1024*1024,'extensions':frozenset(('.txt','.md','.json','.jsonl','.csv','.tsv')), 'purpose':'Small, redacted text datasets and analysis notes, not executable jobs.'},
+    'android':{'files':48,'total_bytes':4*1024*1024,'file_bytes':256*1024,'extensions':frozenset(('.txt','.md','.json','.diff','.patch')), 'purpose':'Android development plans and verified build reports; APKs and compilation stay in android_workspace.py.'},
     'documents':{'files':64,'total_bytes':4*1024*1024,'file_bytes':256*1024,'extensions':frozenset(('.txt','.md','.json','.csv','.rst')), 'purpose':'Draft document text and metadata, not binary office files or publishing.'},
 }
 
@@ -72,7 +73,7 @@ def _name(value: str) -> str:
 
 def _kind(value: str) -> str:
     if not isinstance(value,str) or value not in PROFILES:
-        raise WorkspaceProfileError('Choose browser, research, coding, data or documents.')
+        raise WorkspaceProfileError('Choose browser, research, coding, data, documents or android.')
     return value
 
 
@@ -388,6 +389,14 @@ class WorkspaceProfiles:
             _text(content,kind)
             return content
 
+    def handoff(self,source,source_path,destination,destination_path,*,confirm=False):
+        """Explicit copy of reviewed scratch text; no implicit cross-profile context."""
+        _confirm(confirm)
+        if source==destination: raise WorkspaceProfileError('Handoff requires two distinct profiles.')
+        data=self.read_text(source,source_path)
+        outcome=self.put_text(destination,destination_path,data,confirm=True,replace=False)
+        return {'source_profile':source,'source_path':source_path,'destination_profile':destination,'destination_path':destination_path,'copied':True,'result':outcome}
+
     def remove_file(self,name: str,path: str,*,confirm: bool=False) -> dict[str,Any]:
         """Explicit owner deletion of one selected file; no recursive cleanup."""
         _confirm(confirm)
@@ -431,8 +440,9 @@ def main() -> int:
     q=sub.add_parser('put');q.add_argument('name');q.add_argument('path');q.add_argument('--stdin',required=True,action='store_true',help='Explicit redacted UTF-8 text on stdin');q.add_argument('--replace',action='store_true');q.add_argument('--confirm',action='store_true')
     q=sub.add_parser('read');q.add_argument('name');q.add_argument('path')
     q=sub.add_parser('remove');q.add_argument('name');q.add_argument('path');q.add_argument('--confirm',action='store_true')
+    q=sub.add_parser('handoff');q.add_argument('source');q.add_argument('source_path');q.add_argument('destination');q.add_argument('destination_path');q.add_argument('--confirm',action='store_true')
     a=parser.parse_args()
-    if a.command in ('create','renew','put','remove') and not a.confirm:
+    if a.command in ('create','renew','put','remove','handoff') and not a.confirm:
         parser.error('Owner confirmation is required; add --confirm only after review.')
     try:
         s=WorkspaceProfiles()
@@ -448,6 +458,7 @@ def main() -> int:
             result=s.put_text(a.name,a.path,raw.decode('utf-8'),replace=a.replace,confirm=a.confirm)
         elif a.command=='read':result={'profile':a.name,'path':a.path,'text':s.read_text(a.name,a.path)}
         elif a.command=='remove':result=s.remove_file(a.name,a.path,confirm=a.confirm)
+        elif a.command=='handoff':result=s.handoff(a.source,a.source_path,a.destination,a.destination_path,confirm=a.confirm)
         else:print(s.workspace_context(a.name,max_chars=a.max_chars));return 0
         print(json.dumps(result,ensure_ascii=False,indent=2));return 0
     except (WorkspaceProfileError,PermissionError,OSError,ValueError,UnicodeError) as exc:

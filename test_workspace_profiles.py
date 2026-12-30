@@ -35,7 +35,7 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(d['status'],'active')
             self.assertIn('sharing the same cloud host',d['resource_scope'])
             self.assertGreater(d['quotas']['max_files'],0)
-        self.assertEqual(len(self.store.list_profiles()),5)
+        self.assertEqual(len(self.store.list_profiles()),6)
         self.assertEqual(self.store.status('coding-a')['coding_workspace_handoff']['project_name'],'wp-coding-a')
         self.assertEqual(os.stat(self.root/'research-a').st_mode&0o777,0o700)
         self.assertEqual(os.stat(self.root/'research-a'/'profile.json').st_mode&0o777,0o600)
@@ -130,6 +130,14 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(json.loads(cli('files','demo').stdout)[0]['size_bytes'],7)
         self.assertEqual(cli('remove','demo','notes.txt').returncode,2)
         self.assertEqual(cli('remove','demo','notes.txt','--confirm').returncode,0)
+
+    def test_explicit_cross_profile_handoff(self):
+        self.create('research-a','research');self.create('android-a','android')
+        self.store.put_text('research-a','notes.md','Public documentation summary',confirm=True)
+        with self.assertRaises(PermissionError): self.store.handoff('research-a','notes.md','android-a','notes.md')
+        r=self.store.handoff('research-a','notes.md','android-a','notes.md',confirm=True)
+        self.assertTrue(r['copied']);self.assertEqual(self.store.read_text('android-a','notes.md'),'Public documentation summary')
+        with self.assertRaises(WorkspaceProfileError): self.store.handoff('research-a','notes.md','android-a','notes.md',confirm=True)
 
     def test_profile_count_limit(self):
         with patch('workspace_profiles.MAX_PROFILES',1):
