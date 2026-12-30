@@ -290,7 +290,7 @@ def _health_ready(timeout: float) -> bool:
 
 @contextmanager
 def managed_model_session(*, approved: bool = False, context_tokens: int = 4096,
-                          startup_timeout: int = 120, root: Path = STATE_ROOT):
+                          startup_timeout: int = 300, root: Path = STATE_ROOT):
     """Start the fixed trusted ARK model, wait until ready, then hold its lease.
 
     The caller must bound its inference calls and use only the returned loopback
