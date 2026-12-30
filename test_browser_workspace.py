@@ -61,4 +61,34 @@ class BrowserTests(unittest.TestCase):
     def test_connect_pin(self,connect):
         conn=b.PinnedHTTP('example.com',80,'8.8.8.8',2,False); conn.connect(); connect.assert_called_once_with(('8.8.8.8',80),2)
 
+    def test_text_page_no_active_content(self):
+        body=b'''<html><head><title>Public Docs &amp; Guide</title><script>bad()</script></head><body><h1>Hello</h1><script>secret()</script><style>private{}</style><form>no form</form><div hidden>hidden value</div><p>Safe text.</p><a href="/guide">Guide</a><a href="https://elsewhere.example/a">External</a><a href="/foo?token=secret">Blocked</a><a href="javascript:bad()">bad link</a><a href="/guide">duplicate</a></body></html>'''
+        title,text,truncated,links=b.parse_text_page('https://example.com/','text/html; charset=utf-8',body)
+        self.assertEqual(title,'Public Docs & Guide'); self.assertIn('Hello',text); self.assertIn('Safe text.',text)
+        for blocked in ('secret()','private{}','no form','hidden value','bad()'): self.assertNotIn(blocked,text)
+        self.assertFalse(truncated); self.assertEqual(links,['https://example.com/guide'])
+    def test_text_reader_caps_and_types(self):
+        with self.assertRaises(RuntimeError): b.parse_text_page('https://example.com/','application/pdf',b'pdf')
+        with self.assertRaises(RuntimeError): b.parse_text_page('https://example.com/','text/plain',b'x'*(b.MAX_BODY+1))
+        self.assertEqual(b.parse_text_page('https://example.com/','text/plain; charset=ascii',b'x'*(b.MAX_TEXT+1))[1:3],('x'*b.MAX_TEXT,True))
+    @patch('browser_workspace.resolve_public',return_value='8.8.8.8')
+    @patch('browser_workspace.fetch',return_value=(200,{'content-type':'text/html'},b'<title>Guide</title><h1>Works</h1>'))
+    def test_text_observer_single_pinned_request(self,fetch,resolve):
+        result=b._observe_text('https://example.com/',15)
+        self.assertEqual(result['mode'],'text-read-only'); self.assertEqual(result['title'],'Guide'); self.assertEqual(result['text'],'Works'); self.assertEqual(result['requests'],1); self.assertEqual(result['screenshots'],[])
+        self.assertEqual(fetch.call_args.args[:2],('https://example.com/','8.8.8.8')); fetch.assert_called_once()
+    @patch('browser_workspace.resolve_public',return_value='8.8.8.8')
+    @patch('browser_workspace.fetch',side_effect=RuntimeError('HTTP 403'))
+    def test_no_retry_or_browser_switch_after_access_denial(self,fetch,resolve):
+        with self.assertRaisesRegex(RuntimeError,'HTTP 403'): b._observe_text('https://example.com/',15)
+        fetch.assert_called_once()
+    @patch('browser_workspace.subprocess.Popen')
+    def test_default_is_text_and_worker_env_no_secrets(self,popen):
+        proc=popen.return_value; proc.communicate.return_value=('{}',''); proc.returncode=0
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ',{'ARK_GMAIL_APP_PASSWORD':'dummy-secret','TWELVE_DATA_API_KEY':'dummy-key'}):
+            b.browse('https://example.com/',private_root=Path(d)); cmd=popen.call_args.args[0]; env=popen.call_args.kwargs['env']
+            self.assertEqual(cmd[cmd.index('--engine')+1],'text'); self.assertNotIn('ARK_GMAIL_APP_PASSWORD',env); self.assertNotIn('TWELVE_DATA_API_KEY',env)
+            b.browse('https://example.com/',private_root=Path(d),screenshot=True); cmd=popen.call_args.args[0]; self.assertEqual(cmd[cmd.index('--engine')+1],'chromium')
+        with self.assertRaises(ValueError): b.browse('https://example.com/',engine='text',screenshot=True)
+
 if __name__=='__main__': unittest.main()

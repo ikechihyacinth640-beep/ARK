@@ -44,7 +44,7 @@ COMPONENTS={
     'architecture': (('architecture.py',), 'read-only factual implementation and runtime inventory'),
     'verification': (('verification.py',), 'independent bounded arithmetic, format, syntax and evidence consistency checks'),
     'goal_runner': (('goal_runner.py',), 'owner-scoped synchronous planning and private resumable checkpoints'),
-    'browser': (('browser_workspace.py',), 'explicit isolated read-only public browser observation; no authentication or posting'),
+    'browser': (('browser_workspace.py',), 'explicit read-only public text reader and optional isolated Chromium observation; no authentication or posting'),
     'workspace_profiles': (('workspace_profiles.py',), 'separate logical task storage areas within the same cloud host'),
     'remote_docs': (('mcp_remote.py',), 'reviewed public documentation MCP discovery and exact read-only calls only'),
 }

@@ -274,6 +274,7 @@ def main():
     p.add_argument('--speech-model', type=Path)
     p.add_argument('--vision-model', type=Path)
     p.add_argument('--scan-seconds', type=float, default=60)
+    p.add_argument('--browser-engine',choices=('auto','text','chromium'),default='auto',help='Text reader by default; Chromium for screenshots.')
     p.add_argument('--browser-screenshot', action='store_true', help='Save a private screenshot of the selected public webpage')
     p.add_argument('--include-snippets', action='store_true')
     a=p.parse_args()
@@ -281,8 +282,8 @@ def main():
     try:
         if bool(a.code_project) != bool(a.code_file) or (a.suggest_code and not a.code_project):
             raise ValueError('--code-project and --code-file must be supplied together.')
-        if a.browser_screenshot and not a.browse:
-            raise ValueError('--browser-screenshot requires --browse.')
+        if (a.browser_screenshot or a.browser_engine!='auto') and not a.browse:
+            raise ValueError('Browser options require --browse.')
         if a.code_project and (a.market or a.video or a.mail_inbox or a.gmail_inbox or a.calculate or a.web_query or a.architecture or a.mcp_platforms or a.browse or a.remote_docs or a.workspaces):
             raise ValueError('Do not combine private source files with external-tool reports.')
         if a.suggest_code:
@@ -314,7 +315,7 @@ def main():
             if a.use_memory or a.use_patterns or a.use_learning:
                 raise ValueError('Do not mix private memory with a public browser request.')
             from browser_workspace import browse
-            report = browse(a.browse, screenshot=a.browser_screenshot)
+            report = browse(a.browse, screenshot=a.browser_screenshot, engine=a.browser_engine)
         elif a.remote_docs:
             if a.use_memory or a.use_patterns or a.use_learning:
                 raise ValueError('Do not mix private memory with a public MCP query.')

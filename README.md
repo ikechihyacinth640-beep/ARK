@@ -211,12 +211,12 @@ python3 -m unittest -q test_architecture test_mcp_catalog test_mcp_client test_g
 
 ## Isolated browser, public documentation MCP and logical workspaces
 
-ARK has an explicitly owner-invoked public page browser using the existing Playwright Chromium installation. It creates a fresh ephemeral context with JavaScript and persistent account state disabled, permits only a reviewed public URL and bounded same-origin static requests. Redirects, private addresses, cookies, forms, downloads and cross-origin requests are blocked. This is a public page reader, not an account-authenticated general desktop browser; it fails closed if a sandboxed Chromium or public DNS is unavailable. Keep screenshots private.
+ARK defaults to a lightweight browser-independent public text reader using Python's open-source [HTMLParser](https://github.com/python/cpython/blob/main/Lib/html/parser.py). It makes one DNS-pinned HTTP(S) GET to an explicitly selected public URL, extracts text and up to 40 validated same-origin links (each new page needs owner selection), and does not run scripts, open forms, download assets, follow redirects, or accept account credentials. It uses no extra browser binary or API subscription. The optional visual engine is Playwright Chromium with sandboxing required, a fresh ephemeral context, no JavaScript and tightly bounded static requests. Visual launch can remain unavailable on hosts without browser sandbox support. Text and visual engines are selected before navigation; no engine retries or bypasses a site's access denial. Neither is an authenticated interactive desktop browser. Keep screenshots private.
 
 ```bash
-.venv/bin/python browser_workspace.py https://docs.python.org/3/tutorial/
+.venv/bin/python browser_workspace.py https://docs.python.org/3/tutorial/ --engine text
 .venv/bin/python ark.py --browse https://docs.python.org/3/tutorial/ 'Summarize the public page.'
-.venv/bin/python ark.py --browse https://docs.python.org/3/tutorial/ --browser-screenshot
+.venv/bin/python ark.py --browse https://docs.python.org/3/tutorial/ --browser-engine chromium --browser-screenshot
 ```
 
 The optional Cloudflare public documentation MCP adapter allows the owner to explicitly discover one reviewed fixed public HTTPS server and request its documentation search tool. It does not pass private credentials or inherited proxy settings, install arbitrary servers, connect an account, expose cloud deployment tools or perform writes.

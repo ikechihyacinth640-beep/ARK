@@ -18,7 +18,8 @@ import ssl
 import subprocess
 import sys
 import time
-from urllib.parse import parse_qsl, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlsplit, urlunsplit, urljoin
+from html.parser import HTMLParser
 import uuid
 
 ROOT = Path(__file__).resolve().parent / '.ark-private' / 'browser'
@@ -148,6 +149,71 @@ def _private_root(root: Path) -> Path:
     return root
 
 
+
+class TextPage(HTMLParser):
+    """Non-rendering HTML parser: never executes active content or fetches assets."""
+    HIDE = {'script','style','template','noscript','iframe','object','embed','svg','math','form','head'}
+    BLOCK = {'address','article','aside','blockquote','br','dd','div','dl','dt','footer','h1','h2','h3','h4','h5','h6','header','hr','li','main','nav','ol','p','pre','section','table','td','th','tr','ul'}
+    VOID = {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
+    def __init__(self,url):
+        super().__init__(convert_charrefs=True)
+        self.url=url; self.stack=[]; self.hidden=0; self.title_parts=[]; self.parts=[]; self.size=0; self.links=[]; self.seen=set()
+    def add(self,data):
+        if self.size>=MAX_TEXT+1: return
+        data=data[:MAX_TEXT+1-self.size]; self.parts.append(data); self.size+=len(data)
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        invisible=tag in self.HIDE or 'hidden' in attrs or (attrs.get('aria-hidden') or '').lower()=='true'
+        if len(self.stack)>=256: raise ValueError('Page nesting limit exceeded.')
+        if tag not in self.VOID:
+            self.stack.append((tag,invisible)); self.hidden+=int(invisible)
+        if self.hidden or invisible: return
+        if tag in self.BLOCK: self.add('\n')
+        if tag=='a' and len(self.links)<40 and attrs.get('href'):
+            href=attrs['href']
+            try:
+                target=validate_url(urljoin(self.url,href))
+                if urlsplit(target)[:2]!=urlsplit(self.url)[:2] or target in self.seen: return
+                self.seen.add(target); self.links.append(target)
+            except (ValueError,TypeError): pass
+    def handle_startendtag(self,tag,attrs):
+        self.handle_starttag(tag,attrs)
+        if tag not in self.VOID: self.handle_endtag(tag)
+    def handle_endtag(self,tag):
+        for i in range(len(self.stack)-1,-1,-1):
+            if self.stack[i][0]==tag:
+                self.hidden-=sum(hidden for _,hidden in self.stack[i:]); del self.stack[i:]; break
+        if self.hidden==0 and tag in self.BLOCK: self.add('\n')
+    def handle_data(self,data):
+        if self.stack and self.stack[-1][0]=='title':
+            if sum(map(len,self.title_parts))<512: self.title_parts.append(data[:512])
+        elif not self.hidden: self.add(re.sub(r'[^\S\n]+',' ',data))
+
+
+def parse_text_page(url, content_type, body):
+    """Parse only bounded bytes already received by the reviewed HTTP fetcher."""
+    if len(body)>MAX_BODY: raise RuntimeError('Resource byte limit exceeded.')
+    ctype=content_type.split(';',1)[0].strip().lower()
+    if ctype not in {'text/html','application/xhtml+xml','text/plain'}: raise RuntimeError('Disallowed content type.')
+    # Avoid obscure codecs; UTF-8 is most common, optional common Latin encoding.
+    charset=re.search(r'charset\s*=\s*["\']?([a-zA-Z0-9_-]+)', content_type, re.I)
+    encoding=charset.group(1).lower() if charset else 'utf-8'
+    if encoding not in {'utf-8','utf8','us-ascii','ascii','iso-8859-1','latin-1','windows-1252','cp1252'}: encoding='utf-8'
+    decoded=body.decode(encoding,errors='replace')
+    if ctype=='text/plain': return '',decoded[:MAX_TEXT],len(decoded)>MAX_TEXT,[]
+    parser=TextPage(url); parser.feed(decoded); parser.close()
+    title=' '.join(''.join(parser.title_parts).split())[:512]
+    text='\n'.join(line.strip() for line in ''.join(parser.parts).splitlines() if line.strip())
+    return title,text[:MAX_TEXT],parser.size>MAX_TEXT or len(text)>MAX_TEXT,parser.links
+
+
+def _observe_text(url: str, timeout: int) -> dict:
+    deadline=time.monotonic()+timeout
+    ip=resolve_public(urlsplit(url).hostname,min(timeout,5))
+    _,headers,body=fetch(url,ip,deadline,MAX_BODY)
+    title,text,truncated,links=parse_text_page(url,headers.get('content-type',''),body)
+    return {'url':url,'title':title,'text':text,'text_truncated':truncated,'untrusted_page_content':True,'requests':1,'blocked':0,'bytes':len(body),'mode':'text-read-only','engine':'CPython HTMLParser','links_requiring_explicit_selection':links,'screenshots':[]}
+
 def _observe(url: str, screenshot: bool, timeout: int, root: Path) -> dict:
     from playwright.sync_api import sync_playwright
     deadline=time.monotonic()+timeout
@@ -183,10 +249,13 @@ def _observe(url: str, screenshot: bool, timeout: int, root: Path) -> dict:
         finally: browser.close()
 
 
-def browse(url: str, *, screenshot: bool=False, timeout: int=20, private_root: Path|None=None) -> dict:
+def browse(url: str, *, screenshot: bool=False, timeout: int=20, private_root: Path|None=None, engine: str="auto") -> dict:
     """Explicit owner-selected URL only. Caller must not expose to model tools."""
     url=validate_url(url)
     if not isinstance(timeout,int) or not 5<=timeout<=MAX_TIMEOUT: raise ValueError('Timeout must be 5–30 seconds.')
+    if engine not in {'auto','text','chromium'}: raise ValueError('Choose auto, text or chromium.')
+    if screenshot and engine=='text': raise ValueError('The text reader cannot take screenshots.')
+    selected='chromium' if screenshot or engine=='chromium' else 'text'
     root=_private_root(Path(private_root or ROOT))
     # Separate process bounds wall time and keeps browser environment free of
     # inherited service credentials. Failed browser launches do not fall back.
@@ -195,19 +264,20 @@ def browse(url: str, *, screenshot: bool=False, timeout: int=20, private_root: P
     if os.environ.get('PLAYWRIGHT_BROWSERS_PATH'): env['PLAYWRIGHT_BROWSERS_PATH']=os.environ['PLAYWRIGHT_BROWSERS_PATH']
     elif (Path.home()/'.cache/ms-playwright').exists(): env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'.cache/ms-playwright')
     cmd=[sys.executable,str(Path(__file__).resolve()),'--worker',url,'--timeout',str(timeout),'--root',str(root)]
+    cmd.extend(['--engine',selected])
     if screenshot: cmd.append('--screenshot')
     import signal
     proc=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env,start_new_session=True)
     try: stdout,_=proc.communicate(timeout=timeout+3)
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid,signal.SIGKILL); proc.communicate(); raise RuntimeError('Browser hard timeout; stopped worker.')
-    if proc.returncode: raise RuntimeError('Static browser unavailable or navigation blocked. Check installed Chromium, sandbox, public URL and network access.')
+    if proc.returncode: raise RuntimeError('Public text reader could not fetch or parse this URL. No redirect or access-control bypass attempted.' if selected=='text' else 'Static browser unavailable or navigation blocked. Check installed Chromium, sandbox, public URL and network access.')
     return json.loads(stdout)
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('url'); parser.add_argument('--screenshot',action='store_true'); parser.add_argument('--timeout',type=int,default=20)
+    parser.add_argument('url'); parser.add_argument('--engine',choices=('auto','text','chromium'),default='auto'); parser.add_argument('--screenshot',action='store_true'); parser.add_argument('--timeout',type=int,default=20)
     parser.add_argument('--worker',action='store_true',help=argparse.SUPPRESS); parser.add_argument('--root',type=Path,default=ROOT,help=argparse.SUPPRESS)
     args=parser.parse_args()
     try:
@@ -215,8 +285,8 @@ def main():
             import resource
             resource.setrlimit(resource.RLIMIT_CPU,(args.timeout,args.timeout+2)); resource.setrlimit(resource.RLIMIT_CORE,(0,0))
             if not 5<=args.timeout<=MAX_TIMEOUT: raise ValueError('Invalid timeout.')
-            result=_observe(validate_url(args.url),args.screenshot,args.timeout,_private_root(args.root))
-        else: result=browse(args.url,screenshot=args.screenshot,timeout=args.timeout)
+            result=_observe_text(validate_url(args.url),args.timeout) if args.engine=='text' else _observe(validate_url(args.url),args.screenshot,args.timeout,_private_root(args.root))
+        else: result=browse(args.url,screenshot=args.screenshot,timeout=args.timeout,engine=args.engine)
         print(json.dumps(result,ensure_ascii=True))
     except Exception as exc:
         print(type(exc).__name__+': '+('Browser observation failed closed.' if args.worker else str(exc)),file=sys.stderr)
