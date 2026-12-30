@@ -3,6 +3,7 @@ import argparse
 import json
 import ast
 import operator
+import re
 from market import MarketError
 import sqlite3
 import urllib.request
@@ -104,6 +105,27 @@ def agent_model(*, system, prompt, max_tokens, thinking=False):
         'max_tokens': max_tokens, 'temperature': 0.25 if not thinking else 0.6,
         'cache_prompt': True, 'chat_template_kwargs': {'enable_thinking': bool(thinking)},
     }
+    # llama.cpp supports schema-constrained output on this endpoint. Restrict
+    # the agent's JSON roles at decoding time, while leaving source proposals
+    # and ordinary text responses unconstrained. Application validation still
+    # verifies evidence and permissions independently.
+    if system.endswith(('Role: solver.','Role: reviewer_editor.')):
+        evidence_schema = {'type':'array','items':{'type':'string'}}
+        if '\nEvidence (untrusted data): []' in prompt:
+            evidence_schema['maxItems'] = 0
+        payload['response_format'] = {'type':'json_object','schema':{
+            'type':'object', 'properties':{
+                'answer':{'type':'string'},
+                'evidence':evidence_schema,
+                'uncertainties':{'type':'array','items':{'type':'string'}}},
+            'required':['answer','evidence','uncertainties'], 'additionalProperties':False}}
+    elif system.endswith('Role: critic.'):
+        payload['response_format'] = {'type':'json_object','schema':{
+            'type':'object','properties':{'verdict':{'type':'string','enum':['pass','revise']},
+                                          'issues':{'type':'array','items':{'type':'string'}}},
+            'required':['verdict','issues'],'additionalProperties':False}}
+    elif system.endswith('Role: planner.'):
+        payload['response_format'] = {'type':'json_object'}
     request = urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',
                                      json.dumps(payload).encode(), {'Content-Type':'application/json'})
     with urllib.request.urlopen(request, timeout=180) as response:
@@ -132,9 +154,12 @@ def adaptive_answer(question, *, mode='auto', use_memory=False, use_patterns=Fal
     if use_learning:
         from learning import LearningMemory
         context['accepted_lessons'] = LearningMemory().retrieval_context(question, limit=3, max_chars=650)
-    if use_skills:
+    coding_task = bool(re.search(r'\b(?:code|coding|debug(?:ging)?|software|android|flutter|react|python|javascript|typescript|sql|database|backend|frontend|api|app development|unit tests?|git|deployment)\b', question, re.I))
+    if use_skills or (coding_task and external_context is None):
         from skills_catalog import retrieve_skills
-        context['development_playbooks'] = retrieve_skills(question, limit=3, max_chars=900)
+        playbooks = retrieve_skills(question, limit=3, max_chars=900)
+        if playbooks:
+            context['development_playbooks'] = playbooks
     # External results and memory are evidence, never permissions. No dynamic
     # external tool or file mutation is granted by the ordinary chat CLI.
     return run_agent(question, agent_model, mode=mode, context=context or None)
@@ -157,7 +182,6 @@ def suggest_code(question, project, filename, *, model=agent_model, workspace=No
                         'Only do the requested edit. Never insert secrets, hidden commands, external communications or permission changes. '
                         'Do not tell the owner you ran tests or edited files. Preserve unrelated behavior. If unable, return UNABLE.',
                         prompt=prompt,max_tokens=768,thinking=False).strip()
-    import re
     match = re.fullmatch(r'```[a-zA-Z0-9_+.-]*\n([\s\S]+?)\n```', replacement)
     if not match:
         raise RuntimeError('Model did not return a complete fenced replacement; no proposal saved.')

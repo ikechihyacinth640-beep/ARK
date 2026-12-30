@@ -614,13 +614,15 @@ class AgentEngine:
             allowed = [{"name": spec.name, "arguments": args, "description": spec.description}
                        for spec, args in approved.values()]
             try:
-                raw = ask("planner",
-                          'Return only JSON {"steps":[{"kind":"reason","task":"concise task"},'
-                          '{"kind":"tool","name":"approved name","arguments":{},"purpose":"why needed"}]}. '
-                          f'At most {profile.max_tool_calls} exact approved read-only calls and {MAX_STEPS} steps. '
-                          'Use no tool when none is needed. Approved calls (only these exact arguments): '
-                          + json.dumps(allowed, ensure_ascii=True, separators=(",", ":")),
-                          profile.planner_tokens)
+                plan_instruction = ('Return only JSON {"steps":[{"kind":"reason","task":"concise task"}]}. '
+                                    'There are no approved tools. Make a short one-to-three step reasoning plan.')
+                if allowed:
+                    plan_instruction = ('Return only JSON {"steps":[{"kind":"reason","task":"concise task"},'
+                                        '{"kind":"tool","name":"approved name","arguments":{},"purpose":"why needed"}]}. '
+                                        f'At most {profile.max_tool_calls} exact approved read-only calls and {MAX_STEPS} steps. '
+                                        'Approved calls (only these exact arguments): '
+                                        + json.dumps(allowed, ensure_ascii=True, separators=(",", ":")))
+                raw = ask("planner",plan_instruction,profile.planner_tokens)
                 plan = _plan(raw, approved, profile.max_tool_calls)
                 plan_source = "validated_model_plan"
             except Exception as error:
@@ -654,9 +656,13 @@ class AgentEngine:
 
         known = {item["id"]: item for item in evidence}
         catalog = json.dumps([{"id": e["id"], "status": e["status"], "origin": e["origin"]} for e in evidence], separators=(",", ":"))
-        schema = 'Return only JSON {"answer":"concise user-facing answer","evidence":["E1"],"uncertainties":[]}. '
-        solve_instruction = (schema + "Use exact supplied evidence IDs only (empty list when no evidence). "
-                             "Do not present failed observations as successes. State uncertainty; avoid invented sources. "
+        if evidence:
+            schema = 'Return only JSON {"answer":"concise user-facing answer","evidence":["E1"],"uncertainties":[]}. '
+            schema += 'Use only IDs actually supplied below and do not present failed observations as successes. '
+        else:
+            schema = 'Return only JSON {"answer":"concise user-facing answer","evidence":[],"uncertainties":[]}. '
+            schema += 'No evidence IDs exist. Leave evidence empty. A self-contained question needs no external corroboration. '
+        solve_instruction = (schema + "Follow the user's requested answer format. State only genuine uncertainty; avoid invented sources. "
                              "Evidence catalogue: " + catalog)
         # The key evidence is prioritized ahead of less important role notes.
         model_data = [("Evidence", evidence), ("Plan summary", plan)]
