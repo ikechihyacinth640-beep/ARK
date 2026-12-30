@@ -49,7 +49,7 @@ async def operate(session, name=None, arguments=None) -> dict:
     if name is None:
         return {'server':'ARK local stdio','status':'handshake_verified','tools':names,'count':len(names),'external_accounts_connected':0}
     res=await session.call_tool(name,validate_call(name,arguments or {}))
-    if getattr(res,'isError',False):
+    if getattr(res,'is_error',getattr(res,'isError',False)):
         return {'tool':name,'status':'tool_error','untrusted_data':True}
     data=res.model_dump(mode='json') if hasattr(res,'model_dump') else {'content':str(res)}
     encoded=json.dumps(data,ensure_ascii=False)

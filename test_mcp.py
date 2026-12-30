@@ -10,7 +10,7 @@ async def run():
             expected={'web_search','market_quote','ark_capabilities','development_skills','calculate_expression'}
             assert names==expected,(names,expected)
             answer=await session.call_tool('calculate_expression',{'expression':'17*6'})
-            assert not answer.isError
+            assert not getattr(answer,'is_error',getattr(answer,'isError',False))
             assert '102' in str(answer)
             print('MCP stdio handshake, exactly five tools and arithmetic call PASS')
 asyncio.run(run())

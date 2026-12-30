@@ -27,4 +27,6 @@ class TestMCPClient(unittest.TestCase):
     def test_error_payload_not_exposed(self):
         s=self.session();s.call_tool.return_value=SimpleNamespace(isError=True,content='private detail')
         r=asyncio.run(operate(s,'calculate_expression',{'expression':'1+1'}));self.assertEqual(r['status'],'tool_error');self.assertNotIn('private detail',str(r))
+        s.call_tool.return_value=SimpleNamespace(is_error=True,content='private detail')
+        r=asyncio.run(operate(s,'calculate_expression',{'expression':'1+1'}));self.assertEqual(r['status'],'tool_error');self.assertNotIn('private detail',str(r))
 if __name__=='__main__':unittest.main()

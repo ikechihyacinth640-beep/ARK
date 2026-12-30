@@ -80,9 +80,17 @@ class IntegrationTests(unittest.TestCase):
 
     def test_mcp_question_uses_catalog_not_credentials(self):
         with patch('mcp_catalog.mcp_context',return_value='5 tools, 0 connected, 21 candidates') as mcp, patch('architecture.architecture_context',return_value='inventory'), patch('agent_engine.run_agent',return_value={'answer':'ok'}) as run:
-            ark.adaptive_answer('How many platforms can you connect to via MCP?')
+            ark.adaptive_answer('How many platforms can you connect to via MCP?',mode='balanced')
         mcp.assert_called_once()
         self.assertEqual(run.call_args.kwargs['context']['mcp_inventory'],'5 tools, 0 connected, 21 candidates')
+
+    def test_mcp_count_is_deterministic_and_no_model_call(self):
+        from mcp_catalog import catalog_counts
+        with patch('agent_engine.run_agent') as run:
+            result=ark.adaptive_answer('How many MCP platforms can you connect to?')
+        run.assert_not_called()
+        self.assertIn(str(catalog_counts()['mcp_candidates']),result['answer'])
+        self.assertEqual(result['usage']['model_requests'],0)
 
     def test_adaptive_verifies_computation_and_flags_wrong_model(self):
         with patch('agent_engine.run_agent',return_value={'answer':'102','status':'complete','evidence_used':[],'evidence':[]}):

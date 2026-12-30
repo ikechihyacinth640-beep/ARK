@@ -155,6 +155,17 @@ def adaptive_answer(question, *, mode='auto', use_memory=False, use_patterns=Fal
     question = str(question).strip()
     if not question or len(question) > 1500:
         raise ValueError('Question must contain 1–1500 characters.')
+    if mode=='auto' and external_context is None and re.search(r'\bhow many\b',question,re.I) and re.search(r'\b(?:mcp|platforms|connectors|integrations)\b',question,re.I):
+        # Exact capability counts come from the catalog, not model guesses.
+        from mcp_catalog import catalog_counts,local_status
+        counts=catalog_counts(); local=local_status(); names=local['reviewed_tool_allowlist']
+        answer_text=(f"ARK declares {len(names)} local read-only MCP tools: {', '.join(names)}. "
+                     f"It has {counts['mcp_candidates']} documented MCP candidates and {counts['api_references']} API-only references. "
+                     "The candidate catalog itself has zero authenticated third-party accounts. Availability requires separate permission and verification; public documentation MCP is a separate no-account adapter.")
+        return {'answer':answer_text,'answer_content':answer_text,'status':'complete','profile':'deterministic_inventory',
+                'verification':{'source':'reviewed local catalog and declared tool allowlist','live_connection_probed':False},
+                'independent_verification':{'status':'partially_checked','has_failures':False,'reason':'Exact local inventory counts, not live connection proof.'},
+                'usage':{'model_requests':0},'evidence':[],'warnings':[]}
     context = {}
     if external_context is not None:
         context['selected_tool_observations'] = json.dumps(external_context, ensure_ascii=False)[:1800]
