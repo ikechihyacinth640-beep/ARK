@@ -33,10 +33,16 @@ class LocalAndroidTests(unittest.TestCase):
         @contextmanager
         def session(**kwargs):
             events.append('model-start');yield {};events.append('model-stop')
-        def build(**kwargs):events.append('build');return {'status':'verified-debug-apk','apk_path':'private'}
-        with patch('android_workspace.managed_model_session',session),patch('android_workspace.build_demo',build),patch('ark.adaptive_answer',return_value={'result':'review'}) as ai:
+        def build(**kwargs):events.append('build');return {'status':'verified-debug-apk','apk_path':'private','signature_verified':True,'package':'org.ark.demo','permissions':0,'min_sdk':23,'target_sdk':35}
+        with patch('android_workspace.managed_model_session',session),patch('android_workspace.build_demo',build),patch('ark.answer',return_value='reviewed') as ai:
             result=a.cycle_demo(approved=True);self.assertEqual(events,['model-start','model-stop','build','model-start','model-stop'])
-            self.assertTrue(result['local_workloads_sequential']);self.assertNotIn('apk_path',ai.call_args.kwargs['external_context'])
+            self.assertTrue(result['local_workloads_sequential']);self.assertNotIn('apk_path',ai.call_args.kwargs['external_context']);self.assertEqual(result['status'],'complete');self.assertFalse(result['review']['evidence']['device_tested'])
+    def test_review_does_not_invent_success(self):
+        d=a.deterministic_review({'status':'verified-debug-apk','signature_verified':False})
+        self.assertEqual(d['status'],'not-verified');self.assertFalse(d['release_signed']);self.assertFalse(d['device_tested'])
+        with self.assertRaises(PermissionError): a.review_demo('a'*32)
+        with self.assertRaises(ValueError): a.review_demo('../private',approved=True)
+
     def test_build_guard_missing_toolchain(self):
         with patch('android_workspace.toolchain',return_value=(None,None,None)):
             with self.assertRaises(RuntimeError):a.build_demo(approved=True)

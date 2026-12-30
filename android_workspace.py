@@ -97,33 +97,68 @@ def build_demo(*,approved=False,root=ROOT):
         (job/'report.json').write_text(json.dumps(result,indent=2),encoding='utf-8'); return result
 
 
+
+def _plain_model_note(prompt, evidence=None):
+    """Free-text is advisory. Do not require this small model to emit JSON."""
+    from ark import answer
+    text=answer(prompt,external_context=evidence)
+    if not isinstance(text,str) or not text.strip() or text.strip()=='(No final answer returned.)':
+        return {'status':'note-unavailable','advisory':True}
+    return {'status':'note-returned','advisory':True,'note':text.strip()[:1500]}
+
+
+def deterministic_review(report):
+    verified=report.get('status')=='verified-debug-apk' and report.get('signature_verified') is True and report.get('package')==PACKAGE and report.get('permissions')==0 and report.get('min_sdk')==23 and report.get('target_sdk')==35
+    return {'status':'verified-debug-apk' if verified else 'not-verified','package':report.get('package'),'debug_signature_verified':bool(verified),'apk_bytes':report.get('bytes'),'permission_count':report.get('permissions'),'gradle_tasks_passed':report.get('gradle_tasks',[]) if verified else [],'device_tested':False,'release_signed':False,'source':'deterministic APK inspection and fixed Gradle exit status; model commentary is advisory'}
+
+
+def _review_with_model(report,context_tokens,startup_timeout):
+    evidence=deterministic_review(report)
+    try:
+        with managed_model_session(approved=True,context_tokens=context_tokens,startup_timeout=startup_timeout):
+            model=_plain_model_note('Summarize the supplied build observations in one sentence. State whether the APK was actually verified and that no device test or release signing is established. Do not invent results.',evidence)
+    except (RuntimeError,OSError,subprocess.SubprocessError,PermissionError,ValueError) as exc:
+        model={'status':'note-unavailable','advisory':True,'reason':type(exc).__name__}
+    return {'evidence':evidence,'model':model,'status':'complete' if model['status']=='note-returned' else 'partial'}
+
+
 def cycle_demo(*, approved=False, root=ROOT, context_tokens=4096, startup_timeout=300):
     """Plan, release managed inference, build, and reload to review evidence."""
     if approved is not True: raise PermissionError('Owner approval required.')
-    from ark import adaptive_answer
     if not isinstance(startup_timeout,int) or not 1<=startup_timeout<=300: raise ValueError('Startup timeout must be between 1 and 300 seconds.')
     with managed_model_session(approved=True,context_tokens=context_tokens,startup_timeout=startup_timeout):
-        planning=adaptive_answer('Outline a short verification checklist for the reviewed offline ARK Android demo. No commands or edits.',mode='fast')
+        planning=_plain_model_note('Outline a short verification checklist for the reviewed offline ARK Android demo. No commands or edits.')
     try:
         report=build_demo(approved=True,root=root)
     except (RuntimeError,OSError,subprocess.SubprocessError,PermissionError) as exc:
         report={'status':'build-not-verified','reason':str(exc)[:300]}
-    evidence={k:v for k,v in report.items() if k not in {'apk_path','job_id'}}
-    try:
-        with managed_model_session(approved=True,context_tokens=context_tokens,startup_timeout=startup_timeout):
-            review=adaptive_answer('Review the observed Android build evidence. Distinguish device testing, debug signature and build status. Do not claim more than evidence.',mode='fast',external_context=evidence)
-    except (RuntimeError,OSError,subprocess.SubprocessError,PermissionError) as exc:
-        review={'status':'review-not-verified','reason':str(exc)[:300]}
-    return {'planning':planning,'build':report,'review':review,'local_workloads_sequential':True,'status':'complete' if report.get('status')=='verified-debug-apk' and review.get('status')!='review-not-verified' else 'partial'}
+    review=_review_with_model(report,context_tokens,startup_timeout)
+    return {'planning':planning,'build':report,'review':review,'local_workloads_sequential':True,'status':'complete' if planning['status']=='note-returned' and review['status']=='complete' and review['evidence']['status']=='verified-debug-apk' else 'partial'}
 
+
+def review_demo(job_id,*,approved=False,root=ROOT,startup_timeout=300):
+    """Re-inspect a previously built private demo before requesting a model note."""
+    import re
+    if approved is not True: raise PermissionError('Owner approval required.')
+    if not isinstance(job_id,str) or not re.fullmatch(r'[a-f0-9]{32}',job_id):raise ValueError('Expected one verified local job identifier.')
+    job=Path(root)/'jobs'/job_id; report_file=job/'report.json'; apk=job/'project/app/build/outputs/apk/debug/app-debug.apk'
+    if any(x.is_symlink() for x in (apk,*apk.parents,report_file)) or not report_file.is_file() or report_file.stat().st_size>8192:raise RuntimeError('Missing or unsafe local demo report.')
+    old=json.loads(report_file.read_text()); sdk,_,jdk=toolchain(root)
+    if not sdk or not jdk:raise RuntimeError('SDK or JDK unavailable.')
+    with workload_lease('android_build',approved=True,timeout_seconds=5):
+        result=verify_apk(apk,sdk,build_environment(root,job,sdk,jdk))
+        if old.get('sha256')!=result['sha256'] or old.get('job_id')!=job_id or old.get('gradle_tasks')!=['testDebugUnitTest','lintDebug','assembleDebug']:raise RuntimeError('Build record does not match current artifact.')
+        result.update({'gradle_tasks':old['gradle_tasks'],'device_tested':False,'release_signed':False})
+    return _review_with_model(result,4096,startup_timeout)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); s=p.add_subparsers(dest='command',required=True); s.add_parser('status')
-    for name in ('build-demo','cycle-demo'):
+    for name in ('build-demo','cycle-demo','review-demo'):
         b=s.add_parser(name); b.add_argument('--approve',action='store_true',required=True)
-        if name=='cycle-demo': b.add_argument('--startup-timeout',type=int,default=300)
+        if name in ('cycle-demo','review-demo'): b.add_argument('--startup-timeout',type=int,default=300)
+        if name=='review-demo': b.add_argument('job_id')
     a=p.parse_args()
-    try: print(json.dumps(status() if a.command=='status' else build_demo(approved=a.approve) if a.command=='build-demo' else cycle_demo(approved=a.approve,startup_timeout=a.startup_timeout),indent=2,default=str))
+    try: print(json.dumps(status() if a.command=='status' else build_demo(approved=a.approve) if a.command=='build-demo' else cycle_demo(approved=a.approve,startup_timeout=a.startup_timeout) if a.command=='cycle-demo' else review_demo(a.job_id,approved=a.approve,startup_timeout=a.startup_timeout),indent=2,default=str))
     except (RuntimeError,ValueError,PermissionError,OSError,subprocess.SubprocessError) as exc: p.exit(1,f'Android workspace: {exc}\n')
 
 if __name__=='__main__': main()

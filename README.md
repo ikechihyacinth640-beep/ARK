@@ -255,11 +255,13 @@ python3 android_setup.py status
 python3 android_setup.py install --approve --accept-sdk-license
 python3 android_workspace.py build-demo --approve
 python3 android_workspace.py cycle-demo --approve
+# Re-inspect an existing local demo report without recompiling:
+python3 android_workspace.py review-demo JOB_ID --approve
 # A time-bounded inference session holds the same cooperative resource lease:
 python3 resource_scheduler.py run-model --approve --seconds 1800
 ```
 
-The cycle starts a managed local model for planning, stops only that child, compiles the original demo with one Gradle worker and 1536 MiB JVM heap, releases the build lease, then reloads the same model for evidence-based review. Resource preflight checks RAM, CPU, disk and the model port. An existing independently started `serve.sh` listener blocks the local build rather than being killed. Cold model startup can take several minutes on cloud storage; the managed session has a bounded five-minute startup window (no weight or context reduction), and a failed final review preserves the build result. Model weights and reasoning settings are unchanged. Compilation checks do not prove on-device behavior.
+The cycle starts a managed local model for planning, stops only that child, compiles the original demo with one Gradle worker and 1536 MiB JVM heap, releases the build lease, then reloads the same model for evidence-based review. Resource preflight checks RAM, CPU, disk and the model port. An existing independently started `serve.sh` listener blocks the local build rather than being killed. Cold model startup can take several minutes on cloud storage; the managed session has a bounded five-minute startup window (no weight or context reduction), and a failed final review preserves the build result. Build-review facts are computed independently from APK checks and task status; natural-language AI commentary is advisory and does not need to be JSON. Model weights and reasoning settings are unchanged. Compilation checks do not prove on-device behavior.
 
 For the separate GitHub Actions route, open Actions → **ARK Android demo build** → Run workflow. It is manual, fixed to the reviewed public demo, capped at 20 minutes, and uploads only the debug APK and checksum for seven days if all checks pass. Standard GitHub-hosted runners on public repositories are free under [GitHub's billing rules](https://docs.github.com/en/actions/concepts/billing-and-usage); do not purchase capacity or publish private project source.
 
