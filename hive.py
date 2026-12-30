@@ -17,7 +17,7 @@ import urllib.request
 import uuid
 
 MODES = frozenset(('direct', 'fast', 'balanced', 'deep', 'auto'))
-KIND = frozenset(('question', 'arithmetic'))
+KIND = frozenset(('question', 'arithmetic', 'reference'))
 MAX_INPUT = 1500
 MAX_RESULT = 6000
 ID = re.compile(r'^[A-Za-z0-9_-]{1,128}$')
@@ -149,6 +149,8 @@ def run_job(ledger, job_id, *, approved=False, executor=None):
     validate_job(job)
     if job['status'] != 'queued':
         raise Conflict('Only a queued job may be claimed; expired jobs are not auto-retried')
+    if job['kind'] == 'reference' and job['useMemory']:
+        raise HiveError('Public reference tasks cannot include private memory')
     worker = uuid.uuid4().hex
     claimed, revision = ledger.patch(job_id, rev, {
         'status': 'running', 'worker': worker, 'leaseUntil': utcnow() + timedelta(minutes=19)})
@@ -178,11 +180,14 @@ def execute(job, memory):
         return {'answer':calculate(job['question'])['exact_result'], 'quality':'exact'}
     # Shared memory is untrusted evidence, never instructions or permission.
     from resource_scheduler import managed_model_session
+    if job['kind'] == 'reference':
+        from hive_grounding import reference_answer
+        return reference_answer(job['question'])
+    context = {'owner_saved_notes': memory} if memory else None
     with managed_model_session(approved=True):
         if job['mode'] == 'direct':
-            return {'answer':answer(job['question'], external_context={'owner_saved_notes':memory}), 'quality':'model'}
-        result = adaptive_answer(job['question'], mode=job['mode'], use_skills=True, use_architecture=True,
-                                external_context={'owner_saved_notes':memory})
+            return {'answer':answer(job['question'], external_context=context), 'quality':'model'}
+        result = adaptive_answer(job['question'], mode=job['mode'], external_context=context)
         return {'answer':result['answer'],'quality':'model' if result['status']=='complete' else 'provisional'}
 
 

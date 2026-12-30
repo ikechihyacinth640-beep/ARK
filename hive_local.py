@@ -103,7 +103,7 @@ class LocalLedger:
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='command',required=True)
-    q=sub.add_parser('queue'); q.add_argument('question'); q.add_argument('--kind',choices=sorted(KIND),default='question'); q.add_argument('--mode',choices=sorted(MODES),default='auto'); q.add_argument('--use-memory',action='store_true')
+    q=sub.add_parser('queue'); q.add_argument('question'); q.add_argument('--kind',choices=sorted(KIND),default='question'); q.add_argument('--mode',choices=sorted(MODES),default='auto'); q.add_argument('--use-memory',action='store_true');q.add_argument('--source',help='One explicit public URL for a reference task')
     sub.add_parser('list')
     for name in ('show','run','cancel'):
         a=sub.add_parser(name);a.add_argument('job');
@@ -113,7 +113,13 @@ def main():
     args=p.parse_args()
     try:
         ledger=LocalLedger()
-        if args.command=='queue':result={'id':ledger.enqueue(args.question,args.kind,args.mode,args.use_memory),'status':'queued'}
+        if args.command=='queue':
+            if bool(args.source)!=(args.kind=='reference') or (args.source and args.use_memory):raise ValueError('Reference tasks require a public --source and no private memory')
+            question=args.question
+            if args.source:
+                from browser_workspace import validate_url
+                question=args.question+'\nURL: '+validate_url(args.source)
+            result={'id':ledger.enqueue(question,args.kind,args.mode,args.use_memory),'status':'queued'}
         elif args.command=='list':result=ledger.list()
         elif args.command=='show':result=ledger.get(args.job)[0]
         elif not args.approve:raise PermissionError('Supply --approve after reviewing this operation')

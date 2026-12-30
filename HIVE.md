@@ -47,3 +47,7 @@ python3 hive_ci.py RUN_ID --commit FULL_40_CHARACTER_SHA --workflow hive --recor
 ```
 
 The receipt checks the public repository, selected workflow, branch, exact commit, event and observed conclusion. Only a successful completed run can be recorded as evidence; pending or failed runs remain distinct. Add `--workflow android` for the existing fixed demo workflow. This provides a deliberate, bounded return channel from the CI body into the Codespaces body without exposing personal data to public runners.
+
+### Grounding factual questions (GitHub-only)
+
+An ordinary model answer is not a verified fact. Select a public reference URL yourself and use `python3 hive_local.py queue 'What is the main finding?' --kind reference --source https://example.org/page` then run that ID. The worker uses the existing bounded HTTP text reader, selects relevant excerpts, feeds only those to the model and shows the actual source. For a short model answer, it checks that the literal phrase occurs in the top relevant excerpt; otherwise it withholds the generated answer and returns the evidence. This is a conservative support check, not blanket factual verification, and it never sends private memory to the web. The Firebase dashboard currently supports question and arithmetic tasks only.
