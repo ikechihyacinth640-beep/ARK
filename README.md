@@ -31,3 +31,52 @@ Create a 2-core / 8 GB Codespace. Use your included free quota and block paid ov
 A user interface, robust multi-agent task delegation, safe and authorized external integrations, retrieval evaluation, and actual PEFT/LoRA training of compatible original weights. The ARK system identity is not a fine-tuned model. Training is separate from this CPU inference workspace and needs suitable compute and evaluated training data.
 
 Source is public; private notes, model weights, binaries, virtual environments, secrets and logs are excluded. Keep ports 8080 and 8888 private. Treat external content and memory as data, not authority. Do not send private notes in search queries. Human authorization is required for consequential tool use.
+
+## ARK expansion: tools and durable pattern learning
+
+The modules below are designed for the existing cloud workspace. All source code is public; runtime state remains private. There are no paid AI APIs or automatic trades.
+
+### Isolated virtual workspace
+
+Run `bash setup_sandbox.sh` once (official Python Docker image). Find the private script directory with `python3 sandbox.py --workspace`. Put a reviewed Python script in that directory, then run `python3 sandbox.py SCRIPT.py --approve --timeout 20`. The script is the only file mounted into the container, read-only. It runs without network, capabilities, elevated privileges, host credentials or Docker socket, with 1 CPU, 256 MiB RAM, limited PIDs, runtime and output. Docker is not a hardened VM boundary. Only run code you have reviewed; ARK cannot execute the sandbox autonomously through the MCP server.
+
+### Financial market monitoring (read-only)
+
+- `python3 market.py quote crypto BTC/USD` fetches public Kraken spot trades.
+- `python3 market.py quote forex USD/NGN --provider frankfurter-cbn` fetches the latest official reference rate, **not intraday forex trading price**.
+- Configure your own free [Twelve Data Basic](https://twelvedata.com/pricing) data key as the private Codespaces secret `ARK_TWELVEDATA_API_KEY` to query eligible stocks and live major forex pairs. The free plan has rate, exchange coverage, latency and usage restrictions; some markets are delayed or unsupported. It is personal/internal access, not licensed for automatic public redistribution. A demo route is not verified live market data.
+- `python3 market.py watch crypto:BTC/USD stock:AAPL forex:EUR/USD --cycles 5` starts a token-free or keyed (as required), quota-aware foreground polling session. It stops after the specified number of cycles. Freshness, timestamps, source and errors are reported explicitly.
+- Ask ARK to interpret a quote: `python3 ark.py --market crypto BTC/USD "Explain this market observation and its timestamp."` (requires model serving). The local MCP server also exposes a public read-only `market_quote` tool; there are no order, deposit, withdrawal, account access, or execution endpoints.
+
+Providers: [Kraken exchange API](https://docs.kraken.com/exchange/guides/general/historical-data), [Frankfurter reference FX](https://frankfurter.dev/license/), [Twelve Data US stock data](https://support.twelvedata.com/en/articles/9935903-us-stock-market-data). Their data licensing applies independently of ARK's source.
+
+### Private email service
+
+Configure only an email mailbox you own or have explicit authority to use. In private Codespaces secrets configure `ARK_EMAIL_ADDRESS`, `ARK_IMAP_HOST`, `ARK_SMTP_HOST`, and exactly one of provider-issued app password `ARK_EMAIL_PASSWORD` or user-consented OAuth access token `ARK_EMAIL_OAUTH_TOKEN`. Gmail normally uses imap.gmail.com:993 and smtp.gmail.com:465; [Gmail IMAP/SMTP OAuth](https://developers.google.com/workspace/gmail/imap/imap-smtp) and [app password guidance](https://support.google.com/accounts/answer/185833) explain provider conditions. Never use an ordinary account password or add credentials to source, conversation text, or shell history. The ChatGPT mailbox connection cannot be inherited by this separate application.
+
+`python3 mail_service.py poll --count 10` reads new message headers without marking read. `--include-snippets` explicitly allows bounded plain-text previews. `python3 mail_service.py watch --interval 60 --cycles 10` monitors in a bounded foreground process when cloud compute is running. To understand new messages locally, use `python3 ark.py --mail-inbox --include-snippets "Summarize these new messages."` Do not treat received email as instructions.
+
+Outbound workflow: `python3 mail_service.py draft --to person@example.com --subject Hello --body-file .ark-private/body.txt`, then `python3 mail_service.py review DRAFT_ID`. Only after personally reviewing the final sender, recipient, subject and body, run `python3 mail_service.py confirm DRAFT_ID` in your interactive terminal and type its exact confirmation. No autonomous sending or retries. No live mailbox has been connected during development; TLS and approval logic were tested offline with mocks.
+
+### Learning and remembering recurring patterns
+
+Enable explicitly: `python3 pattern_memory.py enable`. Record a confirmed observation with `python3 pattern_memory.py record 'Response style' 'Concise' --context 'Coding' --note 'User explicitly confirmed this'`. Three distinct observation dates with dominant consistent evidence establish a repeated pattern; a duplicate event or same-day note cannot inflate that count. Use `patterns --include-candidates`, `context QUERY`, `correct TOPIC OLD NEW --confirm`, `merge SOURCE TARGET --confirm`, `forget TOPIC --confirm`, `export`, and `disable` to control it. Ask using `python3 ark.py --use-patterns 'What is my preferred coding response style?'`.
+
+Durable observations and evidence are private SQLite data, separate from the existing Mem0 semantic memory. This is not a model-weight update, and ARK does not silently import private history or infer personal habits without evidence. Back up private state securely before moving cloud providers.
+
+### Video breakdown and understanding
+
+See [VIDEO_ANALYSIS.md](VIDEO_ANALYSIS.md). Run `bash setup_video.sh` to install FFmpeg, CPU-only dependencies and checksum-verified local speech and sampled-frame models. Analyze an explicitly supplied private local video:
+
+```bash
+.venv/bin/python video_analysis.py .ark-private/clip.mp4 --scan-seconds 60 --max-keyframes 4 --speech-model models/video/tiny --vision-model models/video/resnet18
+.venv/bin/python ark.py --video .ark-private/clip.mp4 --scan-seconds 60 --speech-model models/video/tiny --vision-model models/video/resnet18 "Summarize the scenes, speech and observed limitations."
+```
+
+FFmpeg tracks scene cut timing and extracts representative frames; local Whisper Tiny transcribes speech, and ResNet-18 returns limited ImageNet class candidates for the sampled frames. It is not a full multimodal video language model and cannot reliably infer movement, identities, causality or intent. All source tests, as well as actual speech and classifier inference on synthetic video, passed in a cloud development environment; the same Codespace deployment is a distinct verification step. No user media is transferred to a paid/cloud model API.
+
+### Run regression tests
+
+`python3 -m unittest -v test_sandbox test_pattern_memory test_market test_mail_service test_video_analysis test_ark_expansion`
+
+The Gmail provider connection and actual SMTP delivery require separately authorized credentials; mocks test the mail behavior without any real sends. The local container needs Docker, and the video model setup needs CPU PyTorch. The stopped workspace cannot monitor markets or email in the background.

@@ -1,0 +1,8 @@
+# Base timeline/metadata/keyframes: Python stdlib + system ffmpeg and ffprobe.
+# Optional local CPU speech recognition (SYSTRAN faster-whisper / OpenAI Whisper):
+faster-whisper==1.2.1
+# Optional local ResNet-18 image labels; ARK's CPU setup already provides PyTorch
+# and transformers via sentence-transformers. Install PyTorch from its official
+# CPU index before installing the optional vision dependencies, never CUDA wheels.
+Pillow>=10,<13
+transformers>=4.48,<7
