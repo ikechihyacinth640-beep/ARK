@@ -80,3 +80,20 @@ FFmpeg tracks scene cut timing and extracts representative frames; local Whisper
 `python3 -m unittest -v test_sandbox test_pattern_memory test_market test_mail_service test_video_analysis test_ark_expansion`
 
 The Gmail provider connection and actual SMTP delivery require separately authorized credentials; mocks test the mail behavior without any real sends. The local container needs Docker, and the video model setup needs CPU PyTorch. The stopped workspace cannot monitor markets or email in the background.
+
+#### Preferred Gmail-only authorization
+
+For a personal ARK installation, use a dedicated owner-only [Google Auth Platform Personal mode](https://support.google.com/cloud/answer/15544987) project and Gmail API instead of an app password. Create a Web application OAuth client with the exact private Codespace forwarded HTTPS address on port 8091 plus `/oauth/callback`. Personal mode applies only to the creating account.
+
+Restrict the grant to Gmail [metadata and send scopes](https://developers.google.com/workspace/gmail/api/auth/scopes). These allow headers and labels plus separately confirmed sending, not message-body/attachment reading, deletion, or account settings changes. The metadata scope is account-wide; ARK locally limits its default watch to the owner-selected **ARK Watch** label.
+
+Set private Codespaces secrets `ARK_GMAIL_CLIENT_ID`, `ARK_GMAIL_CLIENT_SECRET`, `ARK_GMAIL_REDIRECT_URI`, and `ARK_GMAIL_EXPECTED_ADDRESS` scoped to this repository only. Launch `python3 gmail_oauth.py authorize` in an interactive private terminal; follow the browser consent flow from the owner account. Tokens are saved with restricted file permissions in ignored `.ark-private/gmail/`. The OAuth client secret and refresh token must not be given to the model or sandbox.
+
+- `python3 gmail_oauth.py status` verifies the connected mailbox.
+- `python3 gmail_oauth.py poll --label INBOX --count 10` reads bounded inbox headers without marking them read.
+- `python3 gmail_oauth.py watch --label INBOX --interval 60 --cycles 10` is a bounded foreground monitor.
+- `python3 ark.py --gmail-inbox --gmail-label INBOX "Summarize the new email headers."` presents the selected headers to the local model only.
+- `gmail_oauth.py draft`, `review`, and `confirm` require the same human-reviewed sending flow.
+- `python3 -m unittest -v test_gmail_oauth` tests OAuth, metadata monitoring and reviewed sending without real account access.
+
+Provider registration or consent must succeed before live Gmail use; no mailbox is considered connected merely because the code is installed. The OAuth client creation in the actual deployment has not yet been verified.

@@ -68,6 +68,8 @@ def main():
     group.add_argument('--market', nargs=2, metavar=('ASSET_CLASS','SYMBOL'))
     group.add_argument('--video', type=Path)
     group.add_argument('--mail-inbox', action='store_true')
+    group.add_argument('--gmail-inbox', action='store_true', help='Use owner-only Gmail OAuth; headers only')
+    p.add_argument('--gmail-label',default='ARK Watch')
     p.add_argument('--provider', default='auto')
     p.add_argument('--speech-model', type=Path)
     p.add_argument('--vision-model', type=Path)
@@ -85,6 +87,9 @@ def main():
             from video_analysis import analyze_video
             report = analyze_video(a.video, scan_seconds=a.scan_seconds,
                                    speech_model=a.speech_model, vision_model=a.vision_model)
+        elif a.gmail_inbox:
+            from gmail_oauth import GmailConfig, GmailAPI, TokenStore, HistoryStore, poll_inbox
+            report = poll_inbox(GmailAPI(GmailConfig.from_env(),TokenStore()), HistoryStore(), label=a.gmail_label, count=10)
         elif a.mail_inbox:
             from mail_service import MailConfig, MailStore, poll_inbox
             report = poll_inbox(MailConfig.from_env(require='imap'), MailStore(),
