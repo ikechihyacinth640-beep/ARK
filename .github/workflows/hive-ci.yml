@@ -1,0 +1,21 @@
+name: ARC Hive regression checks
+on:
+  push:
+    paths: ['hive*.py', 'test_hive*.py', 'hive_web/**', 'firestore.rules', '.github/workflows/hive-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arc-hive-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install mcp==1.29.0
+      - run: python3 -m unittest discover -q
+      - run: node --check hive_web/app.mjs

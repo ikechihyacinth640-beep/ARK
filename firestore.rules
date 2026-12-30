@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function jobShape(d) {
+      return d.keys().hasAll(['kind','mode','question','useMemory','status','createdAt','worker','leaseUntil','answer','quality'])
+        && d.keys().hasOnly(['kind','mode','question','useMemory','status','createdAt','worker','leaseUntil','answer','quality'])
+        && d.kind in ['question','arithmetic'] && d.mode in ['direct','fast','balanced','deep','auto']
+        && d.question is string && d.question.size() > 0 && d.question.size() <= 1500
+        && d.useMemory is bool && d.createdAt is timestamp
+        && d.worker is string && d.worker.size() <= 128 && d.leaseUntil is timestamp
+        && d.answer is string && d.answer.size() <= 6000 && d.quality in ['','exact','model','provisional','failed'];
+    }
+    match /users/{uid}/jobs/{job} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && jobShape(request.resource.data)
+        && request.resource.data.status == 'queued' && request.resource.data.worker == ''
+        && request.resource.data.answer == '' && request.resource.data.quality == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if owner(uid) && jobShape(request.resource.data) && (
+        (resource.data.status == 'queued' && request.resource.data.status == 'running'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','worker','leaseUntil'])
+          && request.resource.data.worker.size() > 0
+          && request.resource.data.leaseUntil > request.time
+          && request.resource.data.leaseUntil < request.time + duration.value(20,'m'))
+        || (resource.data.status == 'running' && resource.data.leaseUntil > request.time
+          && request.resource.data.status in ['completed','failed']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','answer','quality'])
+          && ((request.resource.data.status == 'completed' && request.resource.data.quality in ['exact','model','provisional'])
+            || (request.resource.data.status == 'failed' && request.resource.data.quality == 'failed')))
+        || ((resource.data.status == 'queued' || (resource.data.status == 'running' && resource.data.leaseUntil <= request.time))
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])));
+      allow delete: if owner(uid) && resource.data.status != 'running';
+    }
+    match /users/{uid}/memory/{entry} {
+      allow read, delete: if owner(uid);
+      allow create: if owner(uid) && request.resource.data.keys().hasOnly(['note','createdAt'])
+        && request.resource.data.note is string && request.resource.data.note.size() > 0
+        && request.resource.data.note.size() <= 1000 && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

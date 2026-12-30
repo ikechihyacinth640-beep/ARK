@@ -1,0 +1,39 @@
+# ARC Hive (ARK)
+
+ARC Hive links three separate roles without replicating model weights or evading free quotas:
+
+* **Firebase Spark**: static dashboard, Google identity, private Firestore task ledger and approved memory. No paid Functions, Cloud Run, billing account, external model API, or backend service account.
+* **GitHub Codespaces**: the existing Nanbeige 4.3-3B CPU model; one task at a time, bounded role depth using ARK's planner, solver, critic and reviewer, with existing resource lease and independent verification. Stop the Codespace when done. Only a single explicitly selected owner task is accepted per command.
+* **GitHub Actions**: CI checks for this repository and the existing Android build workflow; not a general-purpose server or an inference quota workaround. No private tasks or secrets on hosted runners.
+
+## GitHub-only operation (current)
+
+While Firebase account capacity is unavailable, use the same task state machine with an ignored private SQLite ledger inside the existing Codespace:
+
+```sh
+python3 hive_local.py queue '17*6' --kind arithmetic
+python3 hive_local.py list
+python3 hive_local.py show JOB_ID
+python3 hive_local.py run JOB_ID --approve
+python3 hive_local.py show JOB_ID
+python3 hive_local.py note 'I prefer concise answers' --approve
+python3 hive_local.py queue 'Explain this preference' --use-memory --mode balanced
+```
+
+The `run` command loads one managed model only for question tasks; exact calculations do not start the model. The task ledger survives normal Codespace stops and resumes (not deletion). CI is separate and receives only reviewed source; it does not receive private questions or notes. Run [ARC Hive regression checks](../../actions) for repository tests. Firebase remains optional and inactive until the owner can create a dedicated project.
+
+## Deployment (free plan only)
+
+1. Create a distinct Spark Firebase project (do not reuse the Keep Track project or enable billing). Register a web app and enable Hosting, Google sign-in and Cloud Firestore Standard in production/locked mode. Do NOT select test/public rules. Use the official Firebase CLI in an authorized browser or cloud session: `firebase deploy --project YOUR_PROJECT_ID --only hosting,firestore:rules`. The dashboard reads Firebase's reserved Hosting configuration endpoint. If the CLI asks to upgrade billing, stop instead.
+2. Visit the deployed web.app page. Sign in; enqueue a question or arithmetic task. Choose the task's worker command in the ledger. The code only accepts an exact job ID, not arbitrary shell or external tool requests.
+3. Open the existing private Codespace and check out the project update. Run the command displayed by the dashboard. Paste the short-lived Firebase ID token into the hidden prompt, not a shell argument, public issue, GitHub secret, or chat. Clear the clipboard afterwards. The ID token is used only against the fixed Firestore API and never stored. An active Firebase session is needed for a fresh token. Each worker processes a single job, then exits; model inference uses the managed resource session. No automatic Codespace wake or keepalive.
+4. Refresh the dashboard to see the durable result. If a worker was interrupted, the job remains running until its lease expires (19 minutes); cancel it and explicitly submit a replacement. We do not auto-repeat jobs after an uncertain result. A worker compares document revisions on every mutation to prevent duplicate claim/completion.
+5. Notes are saved only by the user in their own private memory collection. Selected matching notes are bounded and supplied as untrusted evidence on explicit opt-in; there is no automatic self-retraining or self-modification.
+
+## Validation
+
+`python3 -m unittest discover -q`; `node --check hive_web/app.mjs`. Test actual auth, cross-user rule isolation, create/claim/complete, persistence after stopping the worker, and live model locally before calling the deployment complete. Unit tests alone do not establish a live Firebase integration. Free Spark limits and Codespaces included usage apply; no claim of unlimited compute, benchmark-leading performance, or error-free operation.
+
+## Open-source foundations
+
+Existing ARK modules integrate pinned llama.cpp, role orchestration, MCP, deterministic verification, reviewed learning, skills and workspace scheduling. Hive uses Firebase's modular SDK and its standard REST API. Keep high-cost optional pieces out of this small CPU worker until benchmark evidence justifies them. [LangGraph](https://github.com/langchain-ai/langgraph), [Aider](https://github.com/Aider-AI/aider), [EvalPlus](https://github.com/evalplus/evalplus), [DSPy](https://github.com/stanfordnlp/dspy), [Outlines](https://github.com/dottxt-ai/outlines), and [A2A](https://github.com/a2aproject/A2A) are reviewed reference projects for bounded orchestration, code indexing and future evaluation. Their presence in this document does not mean installed or connected. Respect licenses and pin audited dependencies before importing any implementation.

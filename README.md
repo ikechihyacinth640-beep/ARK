@@ -272,3 +272,7 @@ python3 workspace_profiles.py create android android --confirm
 python3 workspace_profiles.py handoff research notes.md android notes.md --confirm
 python3 -m unittest -q test_resource_scheduler test_android_ci test_android_workspace test_workspace_profiles
 ```
+
+## ARC Hive
+
+See [HIVE.md](HIVE.md) for the separate Firebase control plane, authenticated memory, bounded Codespaces workers and GitHub Actions regression checks.
