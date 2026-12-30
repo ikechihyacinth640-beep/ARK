@@ -26,9 +26,20 @@ def toolchain(root=ROOT):
     sdk = next((p for p in (Path(root)/'toolchain/sdk', Path('/usr/local/lib/android/sdk'), Path('/opt/android-sdk'), Path('/usr/local/android-sdk')) if (p/'platforms/android-35/android.jar').is_file() and (p/'build-tools/35.0.0/apksigner').is_file()), None)
     gradle = next((p for p in (Path(root)/'toolchain'/f'gradle-{GRADLE_VERSION}'/'bin/gradle', Path('/opt/gradle')/f'gradle-{GRADLE_VERSION}/bin/gradle') if p.is_file()), None)
     javac=shutil.which('javac', path='/usr/bin:/usr/local/bin:/bin'); java_home=Path(javac).resolve().parent.parent if javac else None
+    # Codespaces ships versioned JDKs outside system PATH; Gradle 8.10.2 supports Java 21, not Java 25.
+    codespace_jdks=Path('/home/codespace/java')
+    if codespace_jdks.is_dir():
+        installed=sorted((p for p in codespace_jdks.iterdir() if p.name.startswith(('17.','21.')) and (p/'bin/javac').is_file()),key=lambda p:(p.name.startswith('17.'),p.name),reverse=True)
+        if installed: java_home=installed[0]
     # Existing runner's versioned JDK paths, not inherited arbitrary secrets.
     for p in (Path('/usr/lib/jvm/java-17-openjdk-amd64'),Path('/usr/lib/jvm/msopenjdk-17'),Path('/usr/lib/jvm/temurin-17-jdk-amd64')):
         if (p/'bin/javac').is_file(): java_home=p; break
+    # Do not offer an incompatible JDK version. Read only its release metadata.
+    if java_home:
+        try:
+            release=(java_home/'release').read_text(encoding='utf-8')
+            if not any(f'JAVA_VERSION="{v}.' in release for v in ('17','18','19','20','21','22','23')): java_home=None
+        except OSError: java_home=None
     return sdk,gradle,java_home
 
 
@@ -68,7 +79,8 @@ def verify_apk(apk, sdk, env):
     badging=subprocess.run([str(tools/'aapt'),'dump','badging',str(apk)],env=env,check=True,capture_output=True,text=True,timeout=30).stdout
     perms=subprocess.run([str(tools/'aapt'),'dump','permissions',str(apk)],env=env,check=True,capture_output=True,text=True,timeout=30).stdout
     if f"package: name='{PACKAGE}'" not in badging or "sdkVersion:'23'" not in badging or "targetSdkVersion:'35'" not in badging or any('permission:' in line or 'uses-permission' in line for line in perms.splitlines()): raise RuntimeError('Unexpected package, SDK or manifest permission.')
-    return {'status':'verified-debug-apk','package':PACKAGE,'bytes':apk.stat().st_size,'sha256':hashlib.file_digest(apk.open('rb'),'sha256').hexdigest(),'signature_verified':True,'permissions':0,'min_sdk':23,'target_sdk':35}
+    with apk.open('rb') as fh: digest=hashlib.file_digest(fh,'sha256').hexdigest()
+    return {'status':'verified-debug-apk','package':PACKAGE,'bytes':apk.stat().st_size,'sha256':digest,'signature_verified':True,'permissions':0,'min_sdk':23,'target_sdk':35}
 
 
 def build_demo(*,approved=False,root=ROOT):

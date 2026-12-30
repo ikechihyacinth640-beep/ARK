@@ -33,7 +33,19 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          sdkroot="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if ! test -f "$sdkroot/platforms/android-35/android.jar" || ! test -x "$sdkroot/build-tools/35.0.0/apksigner"; then
+            manager=""
+            for candidate in "$sdkroot/cmdline-tools/latest/bin/sdkmanager" "$sdkroot/cmdline-tools/12.0/bin/sdkmanager"; do
+              if test -x "$candidate"; then manager="$candidate"; break; fi
+            done
+            if test -z "$manager"; then echo "SDK 35 or sdkmanager absent from GitHub runner" >&2; exit 1; fi
+            "$manager" --sdk_root="$sdkroot" --install "platforms;android-35" "build-tools;35.0.0"
+          fi
+          echo "ANDROID_HOME=$sdkroot" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdkroot" >> "$GITHUB_ENV"
+          test -f "$sdkroot/platforms/android-35/android.jar"
+          test -x "$sdkroot/build-tools/35.0.0/apksigner"
           curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 -o "$RUNNER_TEMP/gradle-8.10.2-bin.zip" https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
           echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle-8.10.2-bin.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/gradle-8.10.2-bin.zip" -d "$RUNNER_TEMP/gradle"
