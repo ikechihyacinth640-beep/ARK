@@ -97,3 +97,66 @@ Set private Codespaces secrets `ARK_GMAIL_CLIENT_ID`, `ARK_GMAIL_CLIENT_SECRET`,
 - `python3 -m unittest -v test_gmail_oauth` tests OAuth, metadata monitoring and reviewed sending without real account access.
 
 Provider registration or consent must succeed before live Gmail use; no mailbox is considered connected merely because the code is installed. The OAuth client creation in the actual deployment has not yet been verified.
+
+## ARK adaptive reasoning and development upgrade
+
+The ordinary `ark.py` command now uses a bounded orchestrator with the existing single Nanbeige local endpoint. There is **no replacement model, external AI API, or additional always-on server**. Adaptive profiles choose lightweight direct solving or several sequential planning, solving and reviewing roles. This is an agent-system improvement, not a claim of Claude-equivalent model weights or general performance.
+
+```bash
+python3 ark.py --mode auto 'Summarize this task in three steps.'
+python3 ark.py --mode fast 'What is 17 times 6?'
+python3 ark.py --mode balanced --use-skills 'Plan a maintainable Android budgeting app.'
+python3 ark.py --mode deep --trace --use-learning --use-patterns 'Design reliable offline app backup and migration.'
+python3 ark.py --mode direct 'Use the earlier single-response mode.'
+python3 ark.py --calculate '(2400*3)-500' 'Give the verified total.'
+python3 ark.py --web-query 'Python official documentation' 'Summarize the search result with source URLs.'
+```
+
+- `auto` chooses fast, balanced, or deep based on complexity/context. `fast` needs one model call without explicit tool grants. Balanced and deep have bounded extra passes. Roles share one model; this is not several independent models running in parallel. The engine uses short, structured planning and review responses rather than long native thinking traces to conserve CPU time. Tool observations remain untrusted. Structured verification validates schemas and evidence references, not all factual claims. `--trace` shows actual roles, usage, warnings and completion status; keep private trace outputs private.
+- The engine's optional read-only tool registry accepts exact user-authorized argument grants from trusted application code. Ordinary chat gets no dynamic external tool permission. Explicit `--market`, `--video`, and mailbox commands still provide selected observations as before; `--calculate` verifies an owner-supplied arithmetic expression and `--web-query` supplies a user-selected public search result without private memory. There is no automatic command execution, external messaging, trading or permission escalation.
+- The launcher defaults to 4096 context tokens (override with `ARK_CONTEXT_TOKENS=2048` or `8192` when tested within memory limits). The planner conservatively fits each role prompt to a smaller context. Model responses can be slow on 2 CPUs; use the fast profile for simple questions and stop Codespaces after use.
+
+### Versioned learning and adaptation
+
+`python3 learning.py enable` opts in to a separate private SQLite learning store. Only explicit, owner-confirmed completed examples can be proposed:
+
+```bash
+python3 learning.py propose correction 'Python dependency repair' 'Verify compatibility before repair' --example 'Owner-confirmed completed repair' --context coding --completed --example-confirmed
+python3 learning.py list --status proposed
+python3 learning.py accept LESSON_ID VERSION --confirm
+python3 ark.py --use-learning --use-skills 'How should I repair a dependency issue?'
+```
+
+Use `learning.py --help` to manage version history, editing, rollback, rejection, forgetting and export. Accepted lessons may be retrieved as evidence by the local model; proposed lessons are not active. The database is excluded from Git. ARK does not silently record private history, alter its own Python source, retrain weights, or grant permissions to itself. New training would require separate data, hardware and evaluation.
+
+### Private coding workspace
+
+This is a review-first coding workflow for small source projects. The owner creates a private project, imports source via a pending proposal, reviews its exact diff, and applies its specific review hash:
+
+```bash
+python3 coding_workspace.py create demo --approve
+printf 'print(1)\n' | python3 coding_workspace.py propose demo main.py --stdin
+python3 coding_workspace.py review demo REVIEW_ID
+python3 coding_workspace.py apply demo REVIEW_ID --approve REVIEW_ID
+python3 ark.py --code-project demo --code-file main.py --suggest-code 'Change the program to print 2.'
+python3 coding_workspace.py review demo NEW_REVIEW_ID
+python3 coding_workspace.py apply demo NEW_REVIEW_ID --approve NEW_REVIEW_ID
+python3 coding_workspace.py inspect demo
+python3 coding_workspace.py run-tests demo VERSION --approve VERSION
+```
+
+The AI proposal creates a private pending diff, not an applied edit. The base tree hash is bound to a review ID and a stale proposal fails. Python proposals receive syntax checking; the actual project Python unittest suite can be run *only* on the exact owner-approved immutable snapshot inside the existing networkless Docker image (`bash setup_sandbox.sh`). The workspace limits files, total size, allowed paths and runtime; rejects likely literal secrets, does not mount host credentials or Docker socket, and never pushes or deploys. Docker shares the host kernel and is not a hardened multi-tenant virtual machine. Larger applications may need a more capable isolated toolchain; Python unittest is currently the supported test runner. The `history` and `rollback` subcommands provide review-first recovery to an earlier version.
+
+### Development skill catalog and local evaluation
+
+The bundled development playbooks are original concise checklists based on reputable public upstream projects and their documented workflows. They are local reference data, never inherited authority, arbitrary executable scripts or dependencies installed automatically. `python3 skills_catalog.py --help` lists available search and selection commands; add `--use-skills` to a chat request to load matching excerpts within the context budget. Source attribution is in `development_skills.json`.
+
+Run the lightweight original smoke evaluation (not an industry benchmark) while the local model is serving:
+
+```bash
+python3 eval_ark.py --mode fast --limit 3
+python3 eval_ark.py --mode balanced --limit 3
+python3 -m unittest -q test_sandbox test_pattern_memory test_market test_mail_service test_video_analysis test_ark_expansion test_gmail_oauth test_learning test_coding_workspace test_skills_catalog test_agent_engine test_eval_ark
+```
+
+The evaluation uses separate deterministic questions, reports exact-format matches, errors and elapsed times. Exact matching is conservative and may fail otherwise correct answers with extra text. It is not an estimate of SWE-bench or Claude performance. Compare modes on a representative held-out set before changing defaults or accepting new lessons.

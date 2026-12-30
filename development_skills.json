@@ -1,0 +1,1081 @@
+{
+  "schema_version": 1,
+  "title": "ARK development reference skills",
+  "provenance": "Original operational summaries curated for ARK from public upstream project topics; no upstream code, executable skills, or copied documentation are bundled. Source licenses apply to the upstream project, not automatically to all dependencies or example assets. Repository links are attribution, not authority to perform actions.",
+  "skills": [
+    {
+      "id": "android-architecture",
+      "title": "Android application architecture",
+      "category": "mobile",
+      "tags": [
+        "android",
+        "kotlin",
+        "mvvm",
+        "viewmodel",
+        "repository",
+        "jetpack",
+        "navigation"
+      ],
+      "summary": "Separate lifecycle-aware UI state, application logic and replaceable data sources.",
+      "checklist": [
+        "Map screens and user flows to a single state owner; represent loading, empty, error and ready states explicitly.",
+        "Keep persistence and remote calls behind repository interfaces; pass dependencies rather than creating them in views.",
+        "Use lifecycle-aware observation and keep platform concerns at the UI boundary; preserve state across recreation."
+      ],
+      "verification": [
+        "Test state transitions with fake dependencies; exercise rotation, process restart and back navigation.",
+        "Verify the app entry point builds and opens on an emulator or physical device; label any untested device cases."
+      ],
+      "source": {
+        "repository": "https://github.com/android/architecture-samples",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/android/architecture-samples/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "android/architecture-samples contributors"
+      }
+    },
+    {
+      "id": "android-compose-ui",
+      "title": "Jetpack Compose UI implementation",
+      "category": "mobile",
+      "tags": [
+        "android",
+        "jetpack compose",
+        "compose ui",
+        "kotlin",
+        "material design",
+        "responsive layout"
+      ],
+      "summary": "Build composable screens with stable state and consistent, accessible design.",
+      "checklist": [
+        "Define reusable typography, spacing and colors before implementing screens; avoid hard-coded device dimensions.",
+        "Pass state down and events up; isolate effects and keep business logic out of composables.",
+        "Provide semantics, focus order, scalable text and appropriate gesture targets; render empty and error states."
+      ],
+      "verification": [
+        "Check previews at compact and expanded sizes; inspect a real rendered screen.",
+        "Test semantics and a complete user interaction, including back navigation."
+      ],
+      "source": {
+        "repository": "https://github.com/android/compose-samples",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/android/compose-samples/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "android/compose-samples contributors"
+      }
+    },
+    {
+      "id": "android-offline-data",
+      "title": "Offline-first Android data synchronization",
+      "category": "mobile",
+      "tags": [
+        "android",
+        "room",
+        "offline",
+        "cache",
+        "workmanager",
+        "sync",
+        "local storage"
+      ],
+      "summary": "Keep local records available offline while synchronizing predictably when connectivity returns.",
+      "checklist": [
+        "Choose a local source of truth and define ownership of record IDs, timestamps and conflict resolution.",
+        "Use durable background jobs only for permitted work; make retry and reconciliation idempotent.",
+        "Keep sensitive values out of logs and backups unless explicitly intended; document retention and deletion."
+      ],
+      "verification": [
+        "Create a record offline, reconnect, and verify one synchronized record without duplication.",
+        "Exercise interrupted synchronization, conflicting changes and restart recovery."
+      ],
+      "source": {
+        "repository": "https://github.com/android/nowinandroid",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/android/nowinandroid/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "android/nowinandroid contributors"
+      }
+    },
+    {
+      "id": "android-testing",
+      "title": "Android device and instrumentation testing",
+      "category": "testing",
+      "tags": [
+        "android",
+        "espresso",
+        "instrumentation",
+        "ui test",
+        "emulator",
+        "redmi",
+        "android test"
+      ],
+      "summary": "Use layered tests for Android behavior, then validate installation and interactions on supported devices.",
+      "checklist": [
+        "Prefer fast pure unit tests for logic and targeted device tests for platform-specific behavior.",
+        "Use deterministic fake repositories and seed isolated fixtures; exercise denied permissions and network failure.",
+        "Test platform versions and relevant screen sizes without mistaking an emulator for a real handset."
+      ],
+      "verification": [
+        "Build the actual APK and verify package/version/signature information.",
+        "Run a clean install or supported update and a targeted device interaction test; record results and limitations."
+      ],
+      "source": {
+        "repository": "https://github.com/android/testing-samples",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/android/testing-samples/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "android/testing-samples contributors"
+      }
+    },
+    {
+      "id": "android-release",
+      "title": "Android package and release checks",
+      "category": "release",
+      "tags": [
+        "android",
+        "gradle",
+        "apk",
+        "aab",
+        "release",
+        "signing",
+        "build variants",
+        "package"
+      ],
+      "summary": "Produce reproducible release artifacts with explicit identity and compatibility boundaries.",
+      "checklist": [
+        "Preserve the application ID and intended upgrade path; check version codes and target/minimum SDK settings.",
+        "Use a private signing key and separate release from development configuration; never commit signing secrets.",
+        "Inspect the merged manifest, dependencies, permissions and release build settings before distribution."
+      ],
+      "verification": [
+        "Verify the release artifact's signature and manifest, then test install and update with backed-up data.",
+        "Confirm actual entry-point behavior and capture release notes without claiming store approval."
+      ],
+      "source": {
+        "repository": "https://github.com/android/gradle-recipes",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/android/gradle-recipes#license",
+        "verified_on": "2026-12-30",
+        "attribution": "android/gradle-recipes contributors"
+      }
+    },
+    {
+      "id": "flutter-app",
+      "title": "Flutter cross-platform app design",
+      "category": "mobile",
+      "tags": [
+        "flutter",
+        "dart",
+        "widget",
+        "cross platform",
+        "android",
+        "ios",
+        "mobile app"
+      ],
+      "summary": "Build responsive Flutter apps around explicit state, reusable widgets and platform adapter boundaries.",
+      "checklist": [
+        "Inspect the existing Flutter/Dart SDK constraints and app entry point before choosing packages.",
+        "Keep asynchronous work out of the widget build method; expose loading, failure and data state.",
+        "Accommodate different screen sizes, text scales and platform permission flows; avoid duplicating business logic."
+      ],
+      "verification": [
+        "Run widget and logic tests with fake services; verify the relevant device build.",
+        "Inspect keyboard/focus, navigation, accessibility and no-network behavior on the target platform."
+      ],
+      "source": {
+        "repository": "https://github.com/flutter/flutter",
+        "license": "BSD-3-Clause",
+        "license_url": "https://github.com/flutter/flutter/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "flutter/flutter contributors"
+      }
+    },
+    {
+      "id": "react-component-design",
+      "title": "React component and state design",
+      "category": "web",
+      "tags": [
+        "react",
+        "jsx",
+        "hooks",
+        "component",
+        "state",
+        "frontend",
+        "react app"
+      ],
+      "summary": "Use predictable data flow and small components rather than duplicated or inconsistent state.",
+      "checklist": [
+        "Choose a single owner for shared state; calculate derived values during rendering when possible.",
+        "Keep components pure; use effects only for external synchronization and clean up subscriptions.",
+        "Use stable keys, proper form labels and error/loading states; prevent stale async results from replacing newer input."
+      ],
+      "verification": [
+        "Test user-visible interactions and state changes; verify no unintended repeated requests.",
+        "Build the app and test an actual route at desktop and mobile widths."
+      ],
+      "source": {
+        "repository": "https://github.com/react/react",
+        "license": "MIT",
+        "license_url": "https://github.com/react/react/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "react/react contributors"
+      }
+    },
+    {
+      "id": "vite-build",
+      "title": "Vite web app development and packaging",
+      "category": "web",
+      "tags": [
+        "vite",
+        "frontend",
+        "bundle",
+        "typescript",
+        "build",
+        "webapp",
+        "spa"
+      ],
+      "summary": "Separate development behavior from production output and inspect the built application.",
+      "checklist": [
+        "Read the existing project configuration and lockfile; keep environment configuration explicit.",
+        "Avoid placing API secrets in client-side variables; split heavy modules only when measurements justify it.",
+        "Confirm asset base paths, SPA routing fallback and browser support before release."
+      ],
+      "verification": [
+        "Run the project's build and serve the generated output rather than trusting dev-mode preview.",
+        "Inspect loading errors, asset paths, page refreshes and bundle sizes."
+      ],
+      "source": {
+        "repository": "https://github.com/vitejs/vite",
+        "license": "MIT",
+        "license_url": "https://github.com/vitejs/vite/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "vitejs/vite contributors"
+      }
+    },
+    {
+      "id": "typescript-contracts",
+      "title": "TypeScript boundary and type contracts",
+      "category": "web",
+      "tags": [
+        "typescript",
+        "ts",
+        "types",
+        "generics",
+        "strict",
+        "schema",
+        "typecheck"
+      ],
+      "summary": "Represent expected values explicitly and validate untyped inputs at runtime.",
+      "checklist": [
+        "Model data using precise types; distinguish absent, null and failure values instead of masking them.",
+        "Validate inputs from HTTP, forms and persisted data at trust boundaries; types alone do not validate runtime values.",
+        "Use narrowing and discriminated unions for alternatives; avoid broad assertions or untyped escape hatches."
+      ],
+      "verification": [
+        "Run the configured type checker and lint rules; avoid merely suppressing errors.",
+        "Test invalid input, missing fields and response variants through the actual call path."
+      ],
+      "source": {
+        "repository": "https://github.com/microsoft/TypeScript",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/microsoft/TypeScript/blob/HEAD/LICENSE.txt",
+        "verified_on": "2026-12-30",
+        "attribution": "microsoft/TypeScript contributors"
+      }
+    },
+    {
+      "id": "accessible-web-interactions",
+      "title": "Accessible web interactions and role-based tests",
+      "category": "web",
+      "tags": [
+        "accessibility",
+        "a11y",
+        "aria",
+        "screen reader",
+        "keyboard",
+        "form label",
+        "semantic html"
+      ],
+      "summary": "Make controls understandable and operable before asserting their user-visible behavior.",
+      "checklist": [
+        "Prefer native semantic controls; provide meaningful labels, visible focus and a logical heading structure.",
+        "Make modal opening/closing and validation feedback understandable; preserve focus and keyboard operability.",
+        "Query tests by role, name and visible content rather than fragile implementation selectors."
+      ],
+      "verification": [
+        "Navigate with keyboard only and inspect accessible names, labels and focus restoration.",
+        "Test controls through their real interaction path, including success and error states."
+      ],
+      "source": {
+        "repository": "https://github.com/testing-library/dom-testing-library",
+        "license": "MIT",
+        "license_url": "https://github.com/testing-library/dom-testing-library/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "testing-library/dom-testing-library contributors"
+      }
+    },
+    {
+      "id": "web-a11y-audit",
+      "title": "Lighthouse accessibility and web quality audit",
+      "category": "testing",
+      "tags": [
+        "lighthouse",
+        "accessibility audit",
+        "contrast",
+        "web performance",
+        "quality audit",
+        "seo"
+      ],
+      "summary": "Automate quality checks while retaining manual checks for human usability.",
+      "checklist": [
+        "Audit the production build at representative sizes and network conditions; record baseline findings.",
+        "Prioritize user-impacting accessibility defects, oversized resources and broken navigation.",
+        "Apply minimal fixes and retest; do not treat one score as a conformance certificate."
+      ],
+      "verification": [
+        "Repeat the audit under comparable conditions and record changes in important metrics.",
+        "Manually inspect contrast, zoom, keyboard and screen-reader usability when possible."
+      ],
+      "source": {
+        "repository": "https://github.com/GoogleChrome/lighthouse",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/GoogleChrome/lighthouse/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "GoogleChrome/lighthouse contributors"
+      }
+    },
+    {
+      "id": "web-vitals-performance",
+      "title": "Web Vitals performance diagnosis",
+      "category": "performance",
+      "tags": [
+        "core web vitals",
+        "lcp",
+        "inp",
+        "cls",
+        "performance",
+        "slow website",
+        "latency"
+      ],
+      "summary": "Measure actual loading, interaction and visual stability problems instead of optimizing blindly.",
+      "checklist": [
+        "Collect representative loading, interaction and layout measurements; distinguish lab runs from field data.",
+        "Identify expensive resources, long main-thread work and unstable layout regions.",
+        "Change one major bottleneck at a time; reserve media dimensions and reduce avoidable work only when useful."
+      ],
+      "verification": [
+        "Repeat the same measurement with representative content and device constraints.",
+        "Confirm interaction correctness and visual layout did not regress while improving the measured bottleneck."
+      ],
+      "source": {
+        "repository": "https://github.com/GoogleChrome/web-vitals",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/GoogleChrome/web-vitals/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "GoogleChrome/web-vitals contributors"
+      }
+    },
+    {
+      "id": "node-express-api",
+      "title": "Node.js Express HTTP API",
+      "category": "backend",
+      "tags": [
+        "node",
+        "nodejs",
+        "express",
+        "rest api",
+        "middleware",
+        "http",
+        "server"
+      ],
+      "summary": "Design predictable HTTP contracts with bounded request handling and centralized failure responses.",
+      "checklist": [
+        "Separate route validation, business logic and data access; avoid spreading authentication logic through handlers.",
+        "Validate body/query sizes and shapes, use timeouts, and return consistent status and error objects.",
+        "Use centralized error handling, restrictive CORS and secrets in private runtime config."
+      ],
+      "verification": [
+        "Exercise happy path, malformed payload, unauthorized access and database timeout.",
+        "Run the actual HTTP entry point with synthetic data and inspect status codes and response schema."
+      ],
+      "source": {
+        "repository": "https://github.com/expressjs/express",
+        "license": "MIT",
+        "license_url": "https://github.com/expressjs/express/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "expressjs/express contributors"
+      }
+    },
+    {
+      "id": "python-fastapi-api",
+      "title": "Python FastAPI service design",
+      "category": "backend",
+      "tags": [
+        "fastapi",
+        "python api",
+        "pydantic",
+        "rest api",
+        "async",
+        "uvicorn",
+        "http api"
+      ],
+      "summary": "Use explicit request/response contracts and dependency boundaries in Python HTTP services.",
+      "checklist": [
+        "Define validated models and resource-oriented route behavior; declare authentication dependencies per route.",
+        "Avoid blocking file/network operations on asynchronous handlers; bound waits and resource consumption.",
+        "Keep internal exception detail private and expose stable, descriptive error responses."
+      ],
+      "verification": [
+        "Test route status, response schema, invalid input and authorization using isolated dependencies.",
+        "Start the intended service, check its health endpoint and exercise a real request."
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/fastapi",
+        "license": "MIT",
+        "license_url": "https://github.com/fastapi/fastapi/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "fastapi/fastapi contributors"
+      }
+    },
+    {
+      "id": "openapi-contract",
+      "title": "OpenAPI contract and client compatibility",
+      "category": "backend",
+      "tags": [
+        "openapi",
+        "swagger",
+        "api contract",
+        "schema",
+        "http api",
+        "client compatibility"
+      ],
+      "summary": "Maintain a machine-readable API contract without silently breaking existing clients.",
+      "checklist": [
+        "Specify request and response structures, authentication, error status and examples using non-sensitive data.",
+        "Check constraints and optional fields at runtime; document pagination, idempotency and rate limits where applicable.",
+        "Treat breaking changes as explicit versioned decisions and keep server behavior synchronized with the contract."
+      ],
+      "verification": [
+        "Validate the contract and compare responses from actual test requests to its schemas.",
+        "Exercise representative existing client calls and document incompatible changes before release."
+      ],
+      "source": {
+        "repository": "https://github.com/OAI/OpenAPI-Specification",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/OAI/OpenAPI-Specification/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "OAI/OpenAPI-Specification contributors"
+      }
+    },
+    {
+      "id": "sqlalchemy-data-layer",
+      "title": "SQLAlchemy relational data layer",
+      "category": "database",
+      "tags": [
+        "sqlalchemy",
+        "orm",
+        "database",
+        "python database",
+        "transaction",
+        "query",
+        "sqlite"
+      ],
+      "summary": "Keep queries parameterized, transactions explicit and data access independently testable.",
+      "checklist": [
+        "Design keys, indexes and relationship ownership from concrete query patterns and invariants.",
+        "Use parameterized statements and scoped sessions; commit only the intended atomic unit of work.",
+        "Bound result sets and avoid accidental per-row query loops; rollback and release resources on failure."
+      ],
+      "verification": [
+        "Test transaction rollback, uniqueness, relationship and concurrent-operation behavior.",
+        "Check representative query count/latency and verify connection/session cleanup."
+      ],
+      "source": {
+        "repository": "https://github.com/sqlalchemy/sqlalchemy",
+        "license": "MIT",
+        "license_url": "https://github.com/sqlalchemy/sqlalchemy/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "sqlalchemy/sqlalchemy contributors"
+      }
+    },
+    {
+      "id": "alembic-migrations",
+      "title": "Alembic schema migration discipline",
+      "category": "database",
+      "tags": [
+        "alembic",
+        "migration",
+        "schema migration",
+        "sqlalchemy",
+        "database upgrade",
+        "rollback"
+      ],
+      "summary": "Make database schema changes reproducible, reviewable and safe for existing records.",
+      "checklist": [
+        "Inspect the current migration history and production schema assumptions; generate and review only the needed changes.",
+        "Separate incompatible changes into expand/backfill/contract stages when availability or existing data matters.",
+        "Preserve backups and test recovery; never assume automatic downgrade can restore deleted data."
+      ],
+      "verification": [
+        "Apply migrations to an isolated copy with realistic rows and compare expected schema/data invariants.",
+        "Verify new databases bootstrap and old supported revisions upgrade successfully; document rollback limits."
+      ],
+      "source": {
+        "repository": "https://github.com/sqlalchemy/alembic",
+        "license": "MIT",
+        "license_url": "https://github.com/sqlalchemy/alembic/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "sqlalchemy/alembic contributors"
+      }
+    },
+    {
+      "id": "prisma-schema",
+      "title": "Prisma typed database modeling",
+      "category": "database",
+      "tags": [
+        "prisma",
+        "node database",
+        "schema",
+        "orm",
+        "database migration",
+        "typescript"
+      ],
+      "summary": "Track schema and migration history while keeping application queries consistent.",
+      "checklist": [
+        "Define relation cardinality, uniqueness and explicit field defaults; review generated client changes.",
+        "Keep database credentials and deployment connection strings private; separate local test and production databases.",
+        "Review migrations for destructive changes and plan safe moves of existing data."
+      ],
+      "verification": [
+        "Generate the client against the intended schema and run query/constraint tests on isolated data.",
+        "Apply the migration to a disposable copy before release and verify supported upgrade paths."
+      ],
+      "source": {
+        "repository": "https://github.com/prisma/prisma",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/prisma/prisma/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "prisma/prisma contributors"
+      }
+    },
+    {
+      "id": "postgresql-query-tuning",
+      "title": "PostgreSQL query and transaction checks",
+      "category": "database",
+      "tags": [
+        "postgres",
+        "postgresql",
+        "sql",
+        "query plan",
+        "index",
+        "transaction",
+        "database tuning"
+      ],
+      "summary": "Improve database behavior through correct constraints, measured query plans and safe concurrency.",
+      "checklist": [
+        "Review data constraints and common filters/joins; index proven query patterns rather than every column.",
+        "Use transaction isolation appropriate to invariants and handle concurrency conflicts explicitly.",
+        "Inspect query plans using non-sensitive fixtures; limit expensive operations and avoid unbounded scans."
+      ],
+      "verification": [
+        "Compare query plans and latency with representative isolated data before and after changes.",
+        "Exercise constraints, concurrency and rollback; verify locks and connection lifetimes."
+      ],
+      "source": {
+        "repository": "https://github.com/postgres/postgres",
+        "license": "PostgreSQL",
+        "license_url": "https://github.com/postgres/postgres/blob/HEAD/COPYRIGHT",
+        "verified_on": "2026-12-30",
+        "attribution": "postgres/postgres contributors"
+      }
+    },
+    {
+      "id": "oauth-oidc-client",
+      "title": "OAuth and OIDC client integration",
+      "category": "security",
+      "tags": [
+        "oauth",
+        "oidc",
+        "authentication",
+        "login",
+        "authlib",
+        "token",
+        "google sign in"
+      ],
+      "summary": "Use provider-supported authorization flows and verify identity rather than trusting client claims.",
+      "checklist": [
+        "Use authorization-code flows appropriate to the application, exact redirect URLs and PKCE where supported.",
+        "Generate and validate state; for OIDC also validate issuer, audience, signature and nonce as required.",
+        "Keep tokens private, request only necessary scopes and implement revocation or unlinking behavior."
+      ],
+      "verification": [
+        "Test expired tokens, rejected consent, mismatched state and unauthorized identities.",
+        "Verify approved callback/login behavior and test logout or disconnect without exposing secrets."
+      ],
+      "source": {
+        "repository": "https://github.com/authlib/authlib",
+        "license": "BSD-3-Clause",
+        "license_url": "https://github.com/authlib/authlib/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "authlib/authlib contributors"
+      }
+    },
+    {
+      "id": "app-security-review",
+      "title": "Application security and privacy review",
+      "category": "security",
+      "tags": [
+        "security",
+        "privacy",
+        "owasp",
+        "threat model",
+        "authorization",
+        "secrets",
+        "data protection"
+      ],
+      "summary": "Find and prioritize trust-boundary risks, excessive permissions and unnecessary data exposure.",
+      "checklist": [
+        "Inventory entry points, sensitive fields, identities, external services and threat boundaries.",
+        "Require server-side authorization and safe input handling; minimize collection, retention and permissions.",
+        "Redact logs, review secrets/dependencies and document approved sharing, deletion and recovery behavior."
+      ],
+      "verification": [
+        "Test unauthorized access and malformed inputs with synthetic data; inspect logs and persisted state.",
+        "Record discovered risks, mitigations and residual gaps without claiming formal certification."
+      ],
+      "source": {
+        "repository": "https://github.com/OWASP/ASVS",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://github.com/OWASP/ASVS/blob/HEAD/LICENSE.md",
+        "verified_on": "2026-12-30",
+        "attribution": "OWASP/ASVS contributors"
+      }
+    },
+    {
+      "id": "python-pytest",
+      "title": "Python pytest test design",
+      "category": "testing",
+      "tags": [
+        "pytest",
+        "python testing",
+        "unit test",
+        "fixture",
+        "mock",
+        "regression"
+      ],
+      "summary": "Write focused Python tests with deterministic fixtures and observable outcomes.",
+      "checklist": [
+        "Make failing behavior reproducible; isolate filesystem, network and database dependencies in temporary fixtures.",
+        "Cover ordinary, boundary and failure cases; parameterize equivalent cases instead of duplicating logic.",
+        "Mock only external boundaries and check state/results rather than implementation details."
+      ],
+      "verification": [
+        "Run the specific regression test first, then the relevant suite without network or personal data.",
+        "Ensure tests fail before the fix when practicable and pass afterward; note unverified integration paths."
+      ],
+      "source": {
+        "repository": "https://github.com/pytest-dev/pytest",
+        "license": "MIT",
+        "license_url": "https://github.com/pytest-dev/pytest/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "pytest-dev/pytest contributors"
+      }
+    },
+    {
+      "id": "javascript-vitest",
+      "title": "Vitest frontend and TypeScript tests",
+      "category": "testing",
+      "tags": [
+        "vitest",
+        "javascript test",
+        "typescript test",
+        "frontend test",
+        "mock",
+        "unit test"
+      ],
+      "summary": "Test JS/TS behavior through stable interfaces with controlled time and dependencies.",
+      "checklist": [
+        "Separate pure domain logic from UI and network layers; choose the runtime environment intentionally.",
+        "Use synthetic fixtures, fake timers when needed and targeted mock boundaries; reset shared state between tests.",
+        "Check errors, async races, loading states and edge values rather than relying on snapshot churn."
+      ],
+      "verification": [
+        "Run the focused failing case and complete relevant suite; check type errors separately.",
+        "Exercise compiled output or browser entry point for behavior requiring a real DOM."
+      ],
+      "source": {
+        "repository": "https://github.com/vitest-dev/vitest",
+        "license": "MIT",
+        "license_url": "https://github.com/vitest-dev/vitest/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "vitest-dev/vitest contributors"
+      }
+    },
+    {
+      "id": "playwright-e2e",
+      "title": "Playwright browser end-to-end tests",
+      "category": "testing",
+      "tags": [
+        "playwright",
+        "browser test",
+        "end to end",
+        "e2e",
+        "chromium",
+        "web test",
+        "regression"
+      ],
+      "summary": "Exercise actual browser workflows in fresh, isolated sessions using resilient selectors.",
+      "checklist": [
+        "Start the intended app with test configuration; use test accounts or local fixtures, not private real records.",
+        "Use role- and label-based selectors plus condition-based waits; avoid arbitrary delays.",
+        "Test navigation, critical form interactions, permission failure and observable outcomes across relevant viewport sizes."
+      ],
+      "verification": [
+        "Collect test failures, screenshots or traces with sensitive data excluded.",
+        "Verify the tested entry point corresponds to the intended build and document browser coverage."
+      ],
+      "source": {
+        "repository": "https://github.com/microsoft/playwright",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/microsoft/playwright/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "microsoft/playwright contributors"
+      }
+    },
+    {
+      "id": "github-actions-ci",
+      "title": "GitHub Actions continuous integration",
+      "category": "release",
+      "tags": [
+        "github actions",
+        "ci",
+        "workflow",
+        "continuous integration",
+        "pipeline",
+        "build test"
+      ],
+      "summary": "Make checks reproducible in clean CI environments with restricted credentials.",
+      "checklist": [
+        "Select the appropriate runtime and lockfile; run existing checks in clear stages with failure propagation.",
+        "Use least-privilege job permissions; pin trusted actions and avoid exposing secrets to untrusted changes.",
+        "Limit retained artifacts to intended outputs and preserve platform-specific build evidence."
+      ],
+      "verification": [
+        "Test workflow syntax and verify actual CI result on the intended branch or pull request.",
+        "Check logs for secrets and verify failures prevent release steps rather than silently passing."
+      ],
+      "source": {
+        "repository": "https://github.com/actions/starter-workflows",
+        "license": "MIT",
+        "license_url": "https://github.com/actions/starter-workflows/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "actions/starter-workflows contributors"
+      }
+    },
+    {
+      "id": "dependency-supply-chain",
+      "title": "Dependency and supply-chain assessment",
+      "category": "security",
+      "tags": [
+        "dependency security",
+        "supply chain",
+        "scorecard",
+        "dependency",
+        "license",
+        "vulnerability",
+        "sbom"
+      ],
+      "summary": "Assess dependency provenance and update risk before adding code or release credentials.",
+      "checklist": [
+        "Inspect the project's canonical repo, maintenance, license, exact version and integrity evidence.",
+        "Prefer established packages with minimal permissions; review lockfile and transitive changes.",
+        "Separate vulnerability findings from proof of exploitability; prioritize affected paths and safe remediation."
+      ],
+      "verification": [
+        "Run appropriate dependency and license checks without transmitting private code unnecessarily.",
+        "Verify updated packages build and pass tests; record residual risks and excluded recommendations."
+      ],
+      "source": {
+        "repository": "https://github.com/ossf/scorecard",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/ossf/scorecard/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "ossf/scorecard contributors"
+      }
+    },
+    {
+      "id": "python-package-release",
+      "title": "Python project packaging",
+      "category": "release",
+      "tags": [
+        "python package",
+        "pyproject",
+        "wheel",
+        "sdist",
+        "package",
+        "release",
+        "pypi"
+      ],
+      "summary": "Build a Python distribution with explicit dependencies and metadata.",
+      "checklist": [
+        "Use the project's supported build system and define package metadata, entry points and runtime dependencies.",
+        "Include needed package assets while excluding secrets, development data and unrelated large files.",
+        "Separate local build from publishing; prepare version and changelog without distributing until approved."
+      ],
+      "verification": [
+        "Build and inspect distribution contents, then install into a fresh isolated environment.",
+        "Use the installed entry point and validate metadata, imports and included resources."
+      ],
+      "source": {
+        "repository": "https://github.com/pypa/sampleproject",
+        "license": "MIT",
+        "license_url": "https://github.com/pypa/sampleproject/blob/HEAD/LICENSE.txt",
+        "verified_on": "2026-12-30",
+        "attribution": "pypa/sampleproject contributors"
+      }
+    },
+    {
+      "id": "docker-compose-services",
+      "title": "Docker Compose multi-service development",
+      "category": "release",
+      "tags": [
+        "docker",
+        "compose",
+        "container",
+        "service",
+        "dev environment",
+        "deployment"
+      ],
+      "summary": "Keep interconnected services reproducible and isolated with explicit networking and storage.",
+      "checklist": [
+        "Define service boundaries, dependencies, health checks and resource constraints with minimal host access.",
+        "Keep user data on intended volumes and secrets outside committed files; bind private services only as needed.",
+        "Avoid privileged mode and unrestricted host mounts; separate build/test configuration from production."
+      ],
+      "verification": [
+        "Validate configuration and start the services in an isolated environment; verify readiness and communication.",
+        "Test stop/restart, persistence and cleanup without deleting real data or leaving compute running."
+      ],
+      "source": {
+        "repository": "https://github.com/docker/compose",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/docker/compose/blob/main/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "docker/compose contributors"
+      }
+    },
+    {
+      "id": "git-change-review",
+      "title": "Git change review and safe version control",
+      "category": "collaboration",
+      "tags": [
+        "git",
+        "commit",
+        "branch",
+        "diff",
+        "merge conflict",
+        "version control",
+        "pull request"
+      ],
+      "summary": "Keep changes attributable and reversible, with explicit review of staged files.",
+      "checklist": [
+        "Inspect status, branch, remotes and diffs before editing; preserve the user's existing uncommitted work.",
+        "Make coherent changes, stage only expected paths and avoid rewriting shared history or destructive operations.",
+        "Review generated files and secrets before publication; ensure the selected target repository is intentional."
+      ],
+      "verification": [
+        "Verify the actual diff and staged file contents, and run tests appropriate to the change.",
+        "If publishing is approved, confirm the expected commit on the intended branch and keep rollback information."
+      ],
+      "source": {
+        "repository": "https://github.com/git/git",
+        "license": "GPL-2.0-only",
+        "license_url": "https://github.com/git/git/blob/master/COPYING",
+        "verified_on": "2026-12-30",
+        "attribution": "git/git contributors"
+      }
+    },
+    {
+      "id": "mkdocs-project-docs",
+      "title": "Maintainable project documentation",
+      "category": "documentation",
+      "tags": [
+        "mkdocs",
+        "documentation",
+        "readme",
+        "developer guide",
+        "setup instructions",
+        "docs"
+      ],
+      "summary": "Give developers working setup, operation and troubleshooting information.",
+      "checklist": [
+        "Write prerequisites, setup, run and test paths for the actual supported environment and entry point.",
+        "Explain config values with placeholders, limitations and common errors; avoid credential-bearing examples.",
+        "Keep architecture, APIs and release notes aligned with the verified implementation."
+      ],
+      "verification": [
+        "Build the documentation and inspect navigation, formatting and link behavior.",
+        "Try the documented setup in a clean test environment or state exactly what remains unverified."
+      ],
+      "source": {
+        "repository": "https://github.com/mkdocs/mkdocs",
+        "license": "BSD-2-Clause",
+        "license_url": "https://github.com/mkdocs/mkdocs/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "mkdocs/mkdocs contributors"
+      }
+    },
+    {
+      "id": "python-debugger",
+      "title": "Python debugging with breakpoints and minimal reproductions",
+      "category": "debugging",
+      "tags": [
+        "debugpy",
+        "python debugging",
+        "breakpoint",
+        "traceback",
+        "exception",
+        "bug",
+        "debug"
+      ],
+      "summary": "Trace Python failures to the earliest reproducible cause and avoid changing unrelated code.",
+      "checklist": [
+        "Capture the failing input, traceback, runtime version and relevant state using synthetic or redacted evidence.",
+        "Set precise breakpoints around boundary conditions and inspect values and call flow without dumping secrets.",
+        "Form a falsifiable hypothesis; apply a minimal fix and retain the original failing example as a regression test."
+      ],
+      "verification": [
+        "Repeat the exact entry-point failure and test adjacent failure cases; compare observed output.",
+        "Record environment facts and unresolved hypotheses rather than treating a plausible explanation as proof."
+      ],
+      "source": {
+        "repository": "https://github.com/microsoft/debugpy",
+        "license": "MIT",
+        "license_url": "https://github.com/microsoft/debugpy/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "microsoft/debugpy contributors"
+      }
+    },
+    {
+      "id": "opentelemetry-observability",
+      "title": "OpenTelemetry instrumentation and diagnostics",
+      "category": "debugging",
+      "tags": [
+        "opentelemetry",
+        "observability",
+        "traces",
+        "metrics",
+        "logging",
+        "latency",
+        "telemetry"
+      ],
+      "summary": "Make service behavior measurable without recording private payloads or credentials.",
+      "checklist": [
+        "Choose signals tied to concrete failure and performance questions; add explicit health and timing measurements.",
+        "Propagate trace correlation across service boundaries while limiting cardinality and avoiding sensitive attributes.",
+        "Use controlled sampling, storage and retention; keep export endpoints private unless authorized."
+      ],
+      "verification": [
+        "Exercise a synthetic request and correlate the intended spans or metrics across its lifecycle.",
+        "Verify errors and slow paths are observable, sensitive data is redacted and instrumentation overhead is acceptable."
+      ],
+      "source": {
+        "repository": "https://github.com/open-telemetry/opentelemetry-python",
+        "license": "Apache-2.0",
+        "license_url": "https://github.com/open-telemetry/opentelemetry-python/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "open-telemetry/opentelemetry-python contributors"
+      }
+    },
+    {
+      "id": "ruff-static-checks",
+      "title": "Ruff Python linting and formatting review",
+      "category": "testing",
+      "tags": [
+        "ruff",
+        "python lint",
+        "format",
+        "lint",
+        "static analysis",
+        "code quality"
+      ],
+      "summary": "Use static checks to find avoidable inconsistencies without indiscriminate code churn.",
+      "checklist": [
+        "Inspect existing project configuration and choose checks compatible with its style and target Python version.",
+        "Fix actionable diagnostics narrowly; review any automated rewrite and avoid blanket suppression.",
+        "Separate formatting-only changes from behavioral fixes when practical."
+      ],
+      "verification": [
+        "Run the configured lint/format check and relevant tests.",
+        "Review the diff for unexpected semantic changes and avoid falsely claiming the linter proves correctness."
+      ],
+      "source": {
+        "repository": "https://github.com/astral-sh/ruff",
+        "license": "MIT",
+        "license_url": "https://github.com/astral-sh/ruff/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "astral-sh/ruff contributors"
+      }
+    },
+    {
+      "id": "electron-desktop-safety",
+      "title": "Electron desktop application architecture",
+      "category": "desktop",
+      "tags": [
+        "electron",
+        "desktop app",
+        "renderer",
+        "ipc",
+        "windows",
+        "node integration",
+        "sandbox"
+      ],
+      "summary": "Keep desktop UI and privileged host capabilities separate behind narrow verified interfaces.",
+      "checklist": [
+        "Separate renderer UI from main-process system access; keep context isolation and sandbox protections enabled.",
+        "Define small, validated IPC methods and avoid arbitrary command or filesystem exposure to page content.",
+        "Respect platform signing and update behavior; require authorization for consequential device changes."
+      ],
+      "verification": [
+        "Test ordinary IPC requests and invalid or unauthorized input through the actual desktop entry point.",
+        "Package and start the target platform build; verify renderer isolation and file permission boundaries."
+      ],
+      "source": {
+        "repository": "https://github.com/electron/electron",
+        "license": "MIT",
+        "license_url": "https://github.com/electron/electron/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "electron/electron contributors"
+      }
+    },
+    {
+      "id": "go-service-design",
+      "title": "Go service and concurrency design",
+      "category": "backend",
+      "tags": [
+        "golang",
+        "go",
+        "goroutine",
+        "context",
+        "go api",
+        "concurrency"
+      ],
+      "summary": "Build Go code with explicit ownership, bounded concurrency and error propagation.",
+      "checklist": [
+        "Read the existing module/runtime constraints; keep package responsibilities small and interfaces concrete.",
+        "Propagate context cancellation and deadlines, close resources and bound spawned goroutines.",
+        "Handle errors at useful boundaries and avoid accidentally exposing credentials or private input."
+      ],
+      "verification": [
+        "Run focused unit tests and race detection when supported.",
+        "Verify cancellation, concurrent requests and real service startup/shutdown in the target environment."
+      ],
+      "source": {
+        "repository": "https://github.com/golang/go",
+        "license": "BSD-3-Clause",
+        "license_url": "https://github.com/golang/go/blob/HEAD/LICENSE",
+        "verified_on": "2026-12-30",
+        "attribution": "golang/go contributors"
+      }
+    }
+  ]
+}
