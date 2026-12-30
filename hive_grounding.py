@@ -3,7 +3,7 @@ import re
 from browser_workspace import browse,validate_url
 from hive import HiveError
 
-STOP=set('a an the from according to what which is are was were how who of for in on and or with only answer word please give does do this that'.split())
+STOP=set('a an the from according to what which is are was were how who of for in on and or with only answer word words one single sentence sentences respond reply return output exactly please give does do this that'.split())
 
 def excerpts(question,text):
     keywords=set(re.findall(r'[a-z0-9]+',question.lower()))-STOP
@@ -34,7 +34,7 @@ def reference_answer(task, *, fetch=browse, model=None):
     # For short answers, require the complete token/phrase in the top evidence.
     # This is a lexical support check, NOT semantic validation or truth proof.
     candidate=strip_answer(model_answer); supported=bool(candidate and re.search(r'(?<!\w)'+re.escape(candidate)+r'(?!\w)',selected[0],re.I))
-    prefix=(f'Model answer (literal source match, not independent proof): {candidate}' if supported else 'Model answer not independently supported. Review the source evidence below.')
+    prefix=(f'Model answer (literal source match, not independent proof): {candidate}' if supported else 'Model answer not independently supported. Best matching source passage: '+selected[0])
     return {'answer':prefix+'\nSource: '+url+'\nEvidence:\n'+'\n'.join(selected),'quality':'provisional'}
 
 

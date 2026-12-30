@@ -178,6 +178,13 @@ def execute(job, memory):
     from ark import calculate, answer, adaptive_answer
     if job['kind'] == 'arithmetic':
         return {'answer':calculate(job['question'])['exact_result'], 'quality':'exact'}
+    # A narrow, factual identity is supplied by the project, not imagined by the model.
+    from hive_improve import identity_for, active_exact
+    identity=identity_for(job['question']) if job['kind']=='question' else None
+    if identity:return {'answer':identity,'quality':'exact'}
+    if job['kind']=='question' and job['mode']=='auto' and not job['useMemory']:
+        exact=active_exact(job['question'])
+        if exact is not None:return {'answer':exact,'quality':'exact'}
     # Shared memory is untrusted evidence, never instructions or permission.
     from resource_scheduler import managed_model_session
     if job['kind'] == 'reference':
